@@ -21,7 +21,8 @@ import {
   CheckCircle, 
   X, 
   Activity,
-  Trash2
+  Trash2,
+  RefreshCw
 } from 'lucide-react';
 import { getDownloadXMLUrl, deleteShipment } from '../api';
 
@@ -422,6 +423,18 @@ export default function DashboardView({
                 Approved ({approvedCount})
               </button>
             </div>
+
+            {/* Refresh Queue Button */}
+            {onRefreshShipments && (
+              <button
+                onClick={onRefreshShipments}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-blue-600 bg-white hover:bg-blue-50 border border-slate-300 rounded-lg shadow-2xs transition-colors"
+                title="Refresh shipment queue"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-slate-500 hover:text-blue-600" />
+                <span className="hidden sm:inline">Refresh</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -637,7 +650,7 @@ export default function DashboardView({
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => onPreviewDocument('invoice', 'Commercial Invoice')}
+                      onClick={() => onPreviewDocument('invoice', 'Commercial Invoice', inspectShipment.shipment_id)}
                       className="bg-white border border-slate-200 hover:border-blue-400 text-slate-700 px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 shadow-2xs"
                     >
                       <Eye className="w-3.5 h-3.5 text-blue-600" />
@@ -645,7 +658,7 @@ export default function DashboardView({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onPreviewDocument('packing_list', 'Packing List')}
+                      onClick={() => onPreviewDocument('packing_list', 'Packing List', inspectShipment.shipment_id)}
                       className="bg-white border border-slate-200 hover:border-blue-400 text-slate-700 px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 shadow-2xs"
                     >
                       <Eye className="w-3.5 h-3.5 text-blue-600" />
@@ -653,7 +666,7 @@ export default function DashboardView({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onPreviewDocument('bill_of_lading', 'Bill of Lading')}
+                      onClick={() => onPreviewDocument('bill_of_lading', 'Bill of Lading', inspectShipment.shipment_id)}
                       className="bg-white border border-slate-200 hover:border-blue-400 text-slate-700 px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 shadow-2xs"
                     >
                       <Eye className="w-3.5 h-3.5 text-blue-600" />

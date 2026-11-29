@@ -13,7 +13,7 @@ import {
   RotateCcw,
   Plus
 } from 'lucide-react';
-import { uploadDocuments, runWorkflow } from '../api';
+import { uploadDocuments, runWorkflow, getSamplePDFUrl } from '../api';
 
 export default function UploadView({ 
   onShipmentCreated, 
@@ -42,15 +42,14 @@ export default function UploadView({
   // Helper to load sample synthetic file for testing individual card upload
   const handleLoadSample = async (docType, setFile) => {
     try {
-      // Fetch the sample synthetic PDF from backend or generate a blob
-      const res = await fetch(`http://localhost:8000/shipments/shp_demo_a_error/document/${docType}`);
+      const res = await fetch(getSamplePDFUrl(docType));
       if (res.ok) {
         const blob = await res.blob();
         const file = new File([blob], `${docType}_sample.pdf`, { type: 'application/pdf' });
         setFile(file);
         setError(null);
       } else {
-        setError(`Could not fetch sample ${docType}. Run Demo A first to generate files.`);
+        setError(`Could not fetch sample ${docType}.`);
       }
     } catch (err) {
       setError(`Error fetching sample file: ${err.message}`);

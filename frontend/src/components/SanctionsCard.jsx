@@ -1,7 +1,7 @@
 import React from 'react';
-import { ShieldCheck, ShieldAlert, AlertTriangle, CheckCircle2, UserCheck, AlertCircle } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, AlertTriangle, CheckCircle2, UserCheck, AlertCircle, ArrowRight, History } from 'lucide-react';
 
-export default function SanctionsCard({ sanctionsResult }) {
+export default function SanctionsCard({ sanctionsResult, onNavigate }) {
   if (!sanctionsResult) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">
@@ -122,6 +122,27 @@ export default function SanctionsCard({ sanctionsResult }) {
             {sanctionsResult.embargo_warnings.map((warn, i) => (
               <p key={i} className="text-xs text-rose-700">{warn}</p>
             ))}
+          </div>
+        )}
+
+        {/* Actions Ribbon */}
+        {onNavigate && (
+          <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <button
+              onClick={() => onNavigate('audit')}
+              className="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1.5"
+            >
+              <History className="w-3.5 h-3.5 text-blue-600" />
+              <span>View Regulatory Screening Audit Log</span>
+            </button>
+
+            <button
+              onClick={() => onNavigate('approval')}
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-all shadow-xs flex items-center gap-1.5"
+            >
+              <span>Proceed to Broker Sign-Off Center</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         )}
       </div>

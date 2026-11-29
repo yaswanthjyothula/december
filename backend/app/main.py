@@ -418,8 +418,29 @@ def get_shipment_audit_trail(shipment_id: str):
     return AuditLogger.get_logs(shipment_id)
 
 # ==========================================
-# 11. One-Click Demo Preset Loader
+# 11. One-Click Demo Preset Loader & Samples
 # ==========================================
+
+@app.get("/demo/sample-pdf/{doc_type}", tags=["Demo"])
+def get_sample_pdf(doc_type: str):
+    """
+    Directly serves a sample synthetic PDF for Commercial Invoice, Packing List, or Bill of Lading.
+    """
+    from backend.synthetic_docs.generator import generate_demo_shipments
+    demos = generate_demo_shipments()
+    files = demos["DEMO_A"]["files"]
+    if doc_type not in files:
+        raise HTTPException(status_code=404, detail=f"Document type '{doc_type}' not found.")
+    
+    file_path = Path(files[doc_type])
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Sample file not generated.")
+    
+    return FileResponse(
+        path=str(file_path),
+        media_type="application/pdf",
+        filename=file_path.name
+    )
 
 @app.post("/demo/load-preset", tags=["Demo"])
 def load_demo_preset(preset: str = Form(...)):

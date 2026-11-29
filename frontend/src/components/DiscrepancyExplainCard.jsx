@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, AlertCircle, Info, ArrowUpRight, Scale } from 'lucide-react';
 
-export default function DiscrepancyExplainCard({ discrepancy }) {
+export default function DiscrepancyExplainCard({ discrepancy, onNavigate }) {
   const getSeverityStyle = (severity) => {
     switch (severity) {
       case 'HIGH':
@@ -71,13 +71,22 @@ export default function DiscrepancyExplainCard({ discrepancy }) {
         {discrepancy.explanation}
       </div>
 
-      {/* Action Recommendation */}
+      {/* Action Recommendation & Resolution Button */}
       {discrepancy.suggested_action && (
-        <div className="mt-3 pt-3 border-t border-current/10 flex items-center justify-between text-xs font-medium">
+        <div className="mt-3 pt-3 border-t border-current/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs font-medium">
           <div className="flex items-center gap-1.5 text-slate-800">
-            <Scale className="w-4 h-4 text-slate-500" />
+            <Scale className="w-4 h-4 text-slate-500 shrink-0" />
             <span>Recommended Broker Action: {discrepancy.suggested_action}</span>
           </div>
+          {onNavigate && (
+            <button
+              onClick={() => onNavigate('approval')}
+              className="bg-slate-900 hover:bg-blue-600 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1 shadow-2xs self-end sm:self-auto shrink-0"
+              title="Open Approval Center to reconcile this discrepancy"
+            >
+              <span>Resolve in Approval Center →</span>
+            </button>
+          )}
         </div>
       )}
     </div>

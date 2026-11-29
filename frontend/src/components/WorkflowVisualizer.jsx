@@ -21,7 +21,8 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
       description: 'Multi-modal PDF parsing via Gemini & PyMuPDF',
       icon: FileSearch,
       status: shipment?.extracted_data ? 'Completed' : (shipment?.status === 'UPLOADED' ? 'Processing' : 'Pending'),
-      detail: shipment?.extracted_data ? `${(shipment.extracted_data.overall_confidence * 100).toFixed(0)}% confidence` : 'Waiting for PDF upload'
+      detail: shipment?.extracted_data ? `${(shipment.extracted_data.overall_confidence * 100).toFixed(0)}% confidence` : 'Waiting for PDF upload',
+      tab: 'analysis'
     },
     {
       id: 'auditor',
@@ -29,7 +30,8 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
       description: 'Deterministic cross-document triangulation matrix',
       icon: Scale,
       status: shipment?.audit_report ? (shipment.audit_report.has_discrepancies ? 'Needs Review' : 'Completed') : (shipment?.extracted_data ? 'Processing' : 'Pending'),
-      detail: shipment?.audit_report ? (shipment.audit_report.has_discrepancies ? `${shipment.audit_report.total_discrepancies} Discrepancy(ies)` : 'Zero Mismatches') : 'Pending extraction'
+      detail: shipment?.audit_report ? (shipment.audit_report.has_discrepancies ? `${shipment.audit_report.total_discrepancies} Discrepancy(ies)` : 'Zero Mismatches') : 'Pending extraction',
+      tab: 'analysis'
     },
     {
       id: 'hs',
@@ -37,7 +39,8 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
       description: 'Curated WCO 6-digit tariff index + GRI reasoning',
       icon: BookOpen,
       status: shipment?.hs_result ? (shipment.hs_result.requires_human_review ? 'Needs Review' : 'Completed') : 'Pending',
-      detail: shipment?.hs_result ? `HS: ${shipment.hs_result.suggested_code} (${(shipment.hs_result.confidence_score * 100).toFixed(0)}%)` : 'Pending audit'
+      detail: shipment?.hs_result ? `HS: ${shipment.hs_result.suggested_code} (${(shipment.hs_result.confidence_score * 100).toFixed(0)}%)` : 'Pending audit',
+      tab: 'hs'
     },
     {
       id: 'sanctions',
@@ -45,7 +48,8 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
       description: 'Fuzzy entity screening against OFAC/UN demo dataset',
       icon: ShieldAlert,
       status: shipment?.sanctions_result ? (shipment.sanctions_result.is_cleared ? 'Completed' : 'Needs Review') : 'Pending',
-      detail: shipment?.sanctions_result ? (shipment.sanctions_result.is_cleared ? 'Parties Cleared' : `${shipment.sanctions_result.total_hits} Risk Hit(s)`) : 'Pending classification'
+      detail: shipment?.sanctions_result ? (shipment.sanctions_result.is_cleared ? 'Parties Cleared' : `${shipment.sanctions_result.total_hits} Risk Hit(s)`) : 'Pending classification',
+      tab: 'sanctions'
     },
     {
       id: 'decision',
@@ -53,7 +57,8 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
       description: 'Risk assessment & compliance gatekeeper',
       icon: CheckCircle2,
       status: shipment?.status === 'AWAITING_APPROVAL' || shipment?.status === 'APPROVED' || shipment?.status === 'REJECTED' ? 'Completed' : 'Pending',
-      detail: shipment?.overall_risk_score ? `Risk: ${shipment.overall_risk_score}` : 'Pending checks'
+      detail: shipment?.overall_risk_score ? `Risk: ${shipment.overall_risk_score}` : 'Pending checks',
+      tab: 'approval'
     },
     {
       id: 'approval',
@@ -61,7 +66,8 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
       description: 'Licensed customs broker verification & sign-off',
       icon: UserCheck,
       status: shipment?.status === 'APPROVED' ? 'Completed' : (shipment?.status === 'REJECTED' ? 'Failed' : (shipment?.status === 'AWAITING_APPROVAL' ? 'Needs Review' : 'Pending')),
-      detail: shipment?.approval_record ? `${shipment.approval_record.status} by ${shipment.approval_record.reviewer_name}` : 'Awaiting Reviewer Action'
+      detail: shipment?.approval_record ? `${shipment.approval_record.status} by ${shipment.approval_record.reviewer_name}` : 'Awaiting Reviewer Action',
+      tab: 'approval'
     },
     {
       id: 'edi',
@@ -69,7 +75,8 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
       description: 'WCO Data Model v3.0 declaration builder',
       icon: FileCode,
       status: shipment?.customs_xml ? 'Completed' : (shipment?.status === 'APPROVED' ? 'Processing' : 'Pending'),
-      detail: shipment?.customs_xml ? 'WCO XML Generated' : 'Blocked until approval'
+      detail: shipment?.customs_xml ? 'WCO XML Generated' : 'Blocked until approval',
+      tab: 'declaration'
     }
   ];
 
@@ -134,8 +141,13 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
           const Icon = node.icon;
           const isCurrent = node.status === 'Processing' || node.status === 'Needs Review';
           return (
-            <div key={node.id} className="relative flex flex-col">
-              <div className={`p-4 rounded-xl border transition-all h-full flex flex-col justify-between ${
+            <div 
+              key={node.id} 
+              className="relative flex flex-col cursor-pointer group"
+              onClick={() => onTriggerAction && onTriggerAction(node.tab)}
+              title={`Click to inspect ${node.name}`}
+            >
+              <div className={`p-4 rounded-xl border transition-all h-full flex flex-col justify-between group-hover:border-blue-400 group-hover:shadow-xs ${
                 isCurrent
                   ? 'border-blue-400 bg-blue-50/40 shadow-sm ring-2 ring-blue-500/20'
                   : node.status === 'Completed'
@@ -147,7 +159,7 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] font-bold text-slate-400 font-mono">STEP 0{index + 1}</span>
-                    <div className="p-1.5 rounded-lg bg-white border border-slate-200 shadow-2xs">
+                    <div className="p-1.5 rounded-lg bg-white border border-slate-200 shadow-2xs group-hover:border-blue-300">
                       <Icon className={`w-4 h-4 ${
                         node.status === 'Completed' ? 'text-emerald-600' :
                         node.status === 'Needs Review' ? 'text-amber-600' :
@@ -155,7 +167,7 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
                       }`} />
                     </div>
                   </div>
-                  <h3 className="text-xs font-bold text-slate-900 leading-snug">{node.name}</h3>
+                  <h3 className="text-xs font-bold text-slate-900 leading-snug group-hover:text-blue-600 transition-colors">{node.name}</h3>
                   <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">{node.description}</p>
                 </div>
 
@@ -169,7 +181,7 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
 
               {/* Connecting Arrow */}
               {index < nodes.length - 1 && (
-                <div className="hidden md:flex absolute -right-2 top-1/2 -translate-y-1/2 z-10 text-slate-300">
+                <div className="hidden md:flex absolute -right-2 top-1/2 -translate-y-1/2 z-10 text-slate-300 pointer-events-none">
                   <ArrowRight className="w-4 h-4" />
                 </div>
               )}

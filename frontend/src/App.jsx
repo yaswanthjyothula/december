@@ -117,10 +117,11 @@ export default function App() {
   };
 
   // Open PDF Document preview
-  const handlePreviewDocument = (docType, title) => {
-    if (!selectedShipmentId) return;
+  const handlePreviewDocument = (docType, title, shipmentId) => {
+    const targetId = shipmentId || selectedShipmentId;
+    if (!targetId) return;
     setPreviewDoc({
-      shipmentId: selectedShipmentId,
+      shipmentId: targetId,
       docType,
       title: title || `${docType.replace('_', ' ').toUpperCase()} Preview`
     });
@@ -236,7 +237,11 @@ export default function App() {
                 </div>
                 <div className="grid grid-cols-1 gap-3">
                   {activeShipment.audit_report.items.map((disc) => (
-                    <DiscrepancyExplainCard key={disc.id} discrepancy={disc} />
+                    <DiscrepancyExplainCard 
+                      key={disc.id} 
+                      discrepancy={disc} 
+                      onNavigate={(tab) => setCurrentTab(tab)} 
+                    />
                   ))}
                 </div>
               </div>
@@ -257,7 +262,10 @@ export default function App() {
         {/* PAGE 5: SANCTIONS SCREENING */}
         {currentTab === 'sanctions' && (
           <div className="space-y-6">
-            <SanctionsCard sanctionsResult={activeShipment?.sanctions_result} />
+            <SanctionsCard 
+              sanctionsResult={activeShipment?.sanctions_result} 
+              onNavigate={(tab) => setCurrentTab(tab)} 
+            />
           </div>
         )}
 

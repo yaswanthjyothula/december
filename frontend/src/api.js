@@ -83,6 +83,10 @@ export const getDocumentUrl = (shipmentId, docType) => {
   return `${API_BASE_URL}/shipments/${shipmentId}/document/${docType}`;
 };
 
+export const getSamplePDFUrl = (docType) => {
+  return `${API_BASE_URL}/demo/sample-pdf/${docType}`;
+};
+
 export const deleteShipment = async (shipmentId) => {
   const response = await api.delete(`/shipments/${shipmentId}`);
   return response.data;
