@@ -8,7 +8,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, FileResponse
 
 from backend.app.config import settings
-from backend.app.database import init_db, list_shipments, get_shipment, save_shipment, delete_shipment
+from backend.app.database import (
+    init_db,
+    list_shipments,
+    get_shipment,
+    save_shipment,
+    delete_shipment,
+    get_storage_backend,
+)
 from backend.app.schema import (
     ApprovalDecisionRequest,
     ShipmentSummary,
@@ -60,7 +67,8 @@ def health_check():
         "version": settings.VERSION,
         "gemini_model": settings.GEMINI_MODEL,
         "gemini_api_configured": bool(settings.GEMINI_API_KEY and settings.GEMINI_API_KEY != "your_gemini_api_key_here"),
-        "supabase_configured": bool(settings.SUPABASE_URL and settings.SUPABASE_SECRET_KEY and not settings.SUPABASE_SECRET_KEY.startswith("your_"))
+        "storage_backend": get_storage_backend(),
+        "supabase_configured": settings.supabase_configured,
     }
 
 # ==========================================

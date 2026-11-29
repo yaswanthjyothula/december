@@ -8,22 +8,20 @@ export default function PDFViewerModal({ shipmentId, docType, title, onClose }) 
   const pdfUrl = getDocumentUrl(shipmentId, docType);
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 bg-port-ink/70 flex items-center justify-center p-4">
+      <div className="bg-ledger-sheet border border-ledger-rule max-w-4xl w-full h-[85vh] flex flex-col overflow-hidden shadow-lg">
         {/* Header */}
-        <div className="p-4 bg-navy-900 text-white flex items-center justify-between border-b border-navy-800">
+        <div className="px-4 py-3 bg-port-ink text-white flex flex-wrap items-center justify-between gap-2 border-b border-[#1E3250]">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-blue-600 text-white shadow-xs">
-              <FileText className="w-4 h-4" />
-            </div>
+            <FileText className="w-4 h-4 text-[#9FB0C7]" />
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                {title || 'Shipping Document Preview'}
-                <span className="text-[10px] bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded font-bold uppercase">
-                  {docType.replace('_', ' ')}
+              <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                <span>{title || 'Document preview'}</span>
+                <span className="text-[11px] bg-[#162944] text-[#9FB0C7] font-mono px-2 py-0.5 rounded border border-[#284064]">
+                  {docType}
                 </span>
               </h3>
-              <p className="text-[11px] text-slate-400 font-mono">Dossier: {shipmentId}</p>
+              <p className="text-[11px] text-[#9FB0C7] font-mono">Dossier {shipmentId}</p>
             </div>
           </div>
 
@@ -32,30 +30,32 @@ export default function PDFViewerModal({ shipmentId, docType, title, onClose }) 
               href={pdfUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 bg-navy-800 hover:bg-navy-700 text-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-700 transition-all"
+              className="inline-flex items-center gap-1.5 bg-[#162944] hover:bg-[#1E3250] text-white text-xs font-medium px-3 py-1.5 rounded border border-[#284064] transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>Open in New Tab</span>
+              <span>Open tab</span>
             </a>
             <a
               href={pdfUrl}
               download={`${docType}_${shipmentId}.pdf`}
-              className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs transition-all"
+              className="inline-flex items-center gap-1.5 bg-port-cobalt hover:bg-port-cobaltHover text-white text-xs font-semibold px-3 py-1.5 rounded transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download PDF</span>
             </a>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-navy-800 transition-colors ml-1"
+              className="p-1.5 rounded text-[#9FB0C7] hover:text-white hover:bg-[#1E3250] transition-colors"
+              aria-label="Close document preview"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Embedded PDF Frame */}
-        <div className="flex-1 bg-slate-100 relative">
+        {/* Embedded PDF */}
+        <div className="flex-1 bg-ledger-well relative">
           <iframe
             src={`${pdfUrl}#toolbar=1&navpanes=0`}
             title={title}

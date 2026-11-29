@@ -1,25 +1,21 @@
 import React, { useState } from 'react';
-import { 
-  UploadCloud, 
-  FileText, 
-  CheckCircle, 
-  Trash2, 
-  AlertCircle, 
-  Play, 
-  Zap, 
-  Sparkles,
+import {
+  UploadCloud,
+  FileText,
+  CheckCircle,
+  Trash2,
+  AlertCircle,
+  Play,
   ShieldCheck,
-  Eye,
   RotateCcw,
   Plus
 } from 'lucide-react';
 import { uploadDocuments, runWorkflow, getSamplePDFUrl } from '../api';
 
-export default function UploadView({ 
-  onShipmentCreated, 
-  onLoadDemo, 
-  loadingDemo, 
-  onPreviewDocument 
+export default function UploadView({
+  onShipmentCreated,
+  onLoadDemo,
+  loadingDemo
 }) {
   const [invoiceFile, setInvoiceFile] = useState(null);
   const [packingListFile, setPackingListFile] = useState(null);
@@ -31,7 +27,7 @@ export default function UploadView({
     const file = e.target.files[0];
     if (file) {
       if (!file.name.toLowerCase().endsWith('.pdf')) {
-        setError('Only PDF documents are supported for customs analysis.');
+        setError('Only PDF documents are accepted for customs verification.');
         return;
       }
       setError(null);
@@ -39,7 +35,6 @@ export default function UploadView({
     }
   };
 
-  // Helper to load sample synthetic file for testing individual card upload
   const handleLoadSample = async (docType, setFile) => {
     try {
       const res = await fetch(getSamplePDFUrl(docType));
@@ -49,10 +44,10 @@ export default function UploadView({
         setFile(file);
         setError(null);
       } else {
-        setError(`Could not fetch sample ${docType}.`);
+        setError(`Could not fetch sample ${docType.replace('_', ' ')}.`);
       }
     } catch (err) {
-      setError(`Error fetching sample file: ${err.message}`);
+      setError(`Could not load sample file: ${err.message}`);
     }
   };
 
@@ -65,7 +60,7 @@ export default function UploadView({
 
   const handleUploadAndAnalyze = async () => {
     if (!invoiceFile && !packingListFile && !billOfLadingFile) {
-      setError('Please select or load at least one shipping document to begin verification.');
+      setError('Select at least one shipping PDF before starting verification.');
       return;
     }
 
@@ -78,17 +73,13 @@ export default function UploadView({
       if (packingListFile) formData.append('packing_list', packingListFile);
       if (billOfLadingFile) formData.append('bill_of_lading', billOfLadingFile);
 
-      // 1. Upload files
       const uploadRes = await uploadDocuments(formData);
       const shipmentId = uploadRes.shipment_id;
 
-      // 2. Trigger LangGraph automated verification workflow
       await runWorkflow(shipmentId);
-
-      // 3. Notify parent to load shipment
       onShipmentCreated(shipmentId);
     } catch (err) {
-      setError(err.response?.data?.detail || err.message || 'Upload failed. Check backend connectivity.');
+      setError(err.response?.data?.detail || err.message || 'Upload failed. Verify the backend server is running.');
     } finally {
       setUploading(false);
     }
@@ -98,137 +89,136 @@ export default function UploadView({
     {
       id: 'invoice',
       title: 'Commercial Invoice',
-      description: 'Contains line items, commercial valuation, seller, buyer, Incoterms, and gross weight.',
+      description: 'Line items, declared valuation, seller, buyer, Incoterms, and gross weight.',
       file: invoiceFile,
-      setFile: setInvoiceFile,
+      setFile: setInvoiceFile
     },
     {
       id: 'packing_list',
       title: 'Packing List',
-      description: 'Details package breakdown, tare weights, dimensions, quantities, and net/gross mass.',
+      description: 'Package count, tare and net weights, dimensions, and total gross mass.',
       file: packingListFile,
-      setFile: setPackingListFile,
+      setFile: setPackingListFile
     },
     {
       id: 'bill_of_lading',
       title: 'Bill of Lading (B/L)',
-      description: 'Carrier contract, container number, vessel voyage, port of discharge, and manifested weight.',
+      description: 'Carrier contract, container number, vessel voyage, discharge port, and manifested weight.',
       file: billOfLadingFile,
-      setFile: setBillOfLadingFile,
-    },
+      setFile: setBillOfLadingFile
+    }
   ];
 
   const filesCount = [invoiceFile, packingListFile, billOfLadingFile].filter(Boolean).length;
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-      {/* Title */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <UploadCloud className="w-6 h-6 text-blue-600" />
-            Upload Shipping Documentation Dossier
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Ingest the trio of export documents to trigger autonomous triangulation and risk screening.
+    <div className="space-y-5 max-w-5xl mx-auto">
+      {/* Header */}
+      <div className="bg-ledger-sheet border border-ledger-rule px-6 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="max-w-[68ch]">
+          <h1 className="text-xl font-semibold text-port-ink">Ingest shipping dossier</h1>
+          <p className="text-xs text-port-slate mt-1 leading-relaxed">
+            Attach the Commercial Invoice, Packing List, and Bill of Lading to run automated extraction, mathematical triangulation, and sanctions screening.
           </p>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {filesCount > 0 && (
             <button
+              type="button"
               onClick={handleClearAll}
-              className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded border border-ledger-rule bg-ledger-paper hover:bg-ledger-well text-port-ink transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Clear Files</span>
+              <span>Clear files</span>
             </button>
           )}
 
           <button
+            type="button"
             onClick={() => onLoadDemo('DEMO_A_ERROR')}
             disabled={loadingDemo}
-            className="flex items-center gap-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 border border-amber-300 font-bold text-xs px-3.5 py-2 rounded-xl transition-all shadow-2xs"
+            className="px-3 py-1.5 text-xs font-medium rounded border border-[#FDE68A] bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#78350F] transition-colors disabled:opacity-50"
           >
-            <Zap className="w-3.5 h-3.5 text-amber-600" />
             Load Demo A (Mismatch)
           </button>
 
           <button
+            type="button"
             onClick={() => onLoadDemo('DEMO_B_CLEAN')}
             disabled={loadingDemo}
-            className="flex items-center gap-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-800 border border-emerald-300 font-bold text-xs px-3.5 py-2 rounded-xl transition-all shadow-2xs"
+            className="px-3 py-1.5 text-xs font-medium rounded border border-[#BBF7D0] bg-[#ECFDF3] hover:bg-[#DCFCE7] text-[#14532D] transition-colors disabled:opacity-50"
           >
-            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
             Load Demo B (Clean)
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center gap-2.5 animate-in fade-in duration-150">
-          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+        <div role="alert" className="p-4 bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#881337] flex items-center gap-2.5">
+          <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* 3 Upload Cards */}
+      {/* 3 Document Slots */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {uploadCards.map((card) => (
           <div
             key={card.id}
-            className={`bg-white rounded-2xl border p-5 flex flex-col justify-between transition-all ${
-              card.file 
-                ? 'border-emerald-400 bg-emerald-50/10 shadow-xs ring-2 ring-emerald-500/10' 
-                : 'border-slate-200 hover:border-blue-400'
+            className={`bg-ledger-sheet border p-5 flex flex-col justify-between transition-colors ${
+              card.file ? 'border-[#166534]' : 'border-ledger-rule'
             }`}
           >
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">PDF Document</span>
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <span className="text-[11px] font-medium text-port-muted">PDF document</span>
                 {card.file ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-full">
-                    <CheckCircle className="w-3 h-3" /> Ready
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#14532D] bg-[#ECFDF3] border border-[#BBF7D0] px-2 py-0.5 rounded">
+                    <CheckCircle className="w-3 h-3" /> Attached
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => handleLoadSample(card.id, card.setFile)}
-                    className="text-[10px] font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors flex items-center gap-1"
-                    title="Load sample test file into this card"
+                    className="text-[11px] font-medium text-port-cobalt hover:text-port-cobaltHover bg-ledger-paper hover:bg-ledger-well border border-ledger-rule px-2 py-0.5 rounded inline-flex items-center gap-1 transition-colors"
                   >
-                    <Plus className="w-3 h-3" /> Sample PDF
+                    <Plus className="w-3 h-3" /> Use sample
                   </button>
                 )}
               </div>
-              <h3 className="text-sm font-bold text-slate-900">{card.title}</h3>
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">{card.description}</p>
+              <h2 className="text-sm font-semibold text-port-ink">{card.title}</h2>
+              <p className="text-xs text-port-slate mt-1 leading-relaxed">{card.description}</p>
             </div>
 
-            <div className="mt-6">
+            <div className="mt-5">
               {card.file ? (
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
-                  <div className="flex items-center gap-2 truncate">
-                    <FileText className="w-4 h-4 text-blue-600 shrink-0" />
-                    <div className="truncate">
-                      <span className="text-xs font-mono font-bold text-slate-800 truncate block">{card.file.name}</span>
-                      <span className="text-[10px] text-slate-400 font-mono">{(card.file.size / 1024).toFixed(1)} KB</span>
+                <div className="p-3 bg-ledger-paper border border-ledger-rule flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileText className="w-4 h-4 text-port-cobalt shrink-0" />
+                    <div className="min-w-0">
+                      <span className="text-xs font-mono font-medium text-port-ink truncate block">
+                        {card.file.name}
+                      </span>
+                      <span className="text-[11px] text-port-muted font-mono tabular-nums">
+                        {(card.file.size / 1024).toFixed(1)} KB
+                      </span>
                     </div>
                   </div>
                   <button
+                    type="button"
                     onClick={() => card.setFile(null)}
-                    className="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition-colors ml-1"
-                    title="Remove file"
+                    className="text-port-muted hover:text-[#881337] p-1.5 rounded hover:bg-[#FFF1F2] transition-colors shrink-0"
+                    aria-label={`Remove ${card.title}`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               ) : (
-                <label className="border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/20 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer transition-all text-center group">
-                  <UploadCloud className="w-7 h-7 text-slate-400 group-hover:text-blue-600 mb-2 transition-colors" />
-                  <span className="text-xs font-bold text-slate-700">Choose PDF or Drag & Drop</span>
-                  <span className="text-[10px] text-slate-400 mt-0.5">Maximum size 25MB</span>
+                <label className="border border-dashed border-[#B6BDCB] hover:border-port-cobalt hover:bg-ledger-paper/60 p-6 flex flex-col items-center justify-center cursor-pointer transition-colors text-center group">
+                  <UploadCloud className="w-6 h-6 text-port-muted group-hover:text-port-cobalt mb-2 transition-colors" />
+                  <span className="text-xs font-medium text-port-ink">Select PDF file</span>
+                  <span className="text-[11px] text-port-muted mt-0.5">Maximum size 25 MB</span>
                   <input
                     type="file"
                     accept=".pdf"
@@ -242,31 +232,30 @@ export default function UploadView({
         ))}
       </div>
 
-      {/* Trigger Button Ribbon */}
-      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-blue-100 text-blue-700 rounded-xl shrink-0">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div className="text-xs text-slate-600">
-            Clicking analyze triggers the <strong>LangGraph Cyclic Workflow</strong>: Gemini multi-modal extraction, deterministic mathematical reconciliation, tariff classification, and denied entity screening.
-          </div>
+      {/* Action Ribbon */}
+      <div className="bg-ledger-sheet border border-ledger-rule p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-start gap-3 max-w-[68ch]">
+          <ShieldCheck className="w-5 h-5 text-port-cobalt shrink-0 mt-0.5" />
+          <p className="text-xs text-port-slate leading-relaxed">
+            Running verification extracts trade fields, checks numerical tolerances across documents, classifies HS tariffs under WCO GRI rules, and pauses for licensed broker sign-off.
+          </p>
         </div>
 
         <button
+          type="button"
           onClick={handleUploadAndAnalyze}
           disabled={uploading || filesCount === 0}
-          className="w-full sm:w-auto flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-6 py-3.5 rounded-xl shadow-xs transition-all disabled:opacity-50 whitespace-nowrap"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-port-cobalt hover:bg-port-cobaltHover text-white font-semibold text-xs px-5 py-3 rounded transition-colors disabled:opacity-50 whitespace-nowrap"
         >
           {uploading ? (
             <>
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              <span>Ingesting & Auditing Shipment ({filesCount} docs)...</span>
+              <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <span>Auditing {filesCount} document{filesCount === 1 ? '' : 's'}...</span>
             </>
           ) : (
             <>
-              <Play className="w-4 h-4 fill-white" />
-              <span>Analyze & Triangulate Dossier ({filesCount}/3 Selected)</span>
+              <Play className="w-3.5 h-3.5 fill-white" />
+              <span>Verify dossier ({filesCount}/3 attached)</span>
             </>
           )}
         </button>

@@ -1,16 +1,170 @@
-import sqlite3
 import json
+import os
+import sqlite3
+import sys
 from datetime import datetime, timezone
-from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
+
+import httpx
+
 from backend.app.config import settings
+
+_supabase_client: Optional[httpx.Client] = None
+
+_JSON_FIELD_MAP = (
+    ("files", "files_json"),
+    ("extracted_data", "extracted_data_json"),
+    ("audit_report", "audit_report_json"),
+    ("hs_result", "hs_result_json"),
+    ("sanctions_result", "sanctions_result_json"),
+    ("approval_record", "approval_record_json"),
+)
+
+_SCALAR_FIELDS = (
+    "status",
+    "overall_risk_score",
+    "current_node",
+    "product_description",
+    "shipper_name",
+    "consignee_name",
+    "discrepancy_count",
+    "customs_xml",
+)
+
+_SUMMARY_COLUMNS = (
+    "shipment_id,created_at,status,overall_risk_score,current_node,"
+    "product_description,shipper_name,consignee_name,discrepancy_count,"
+    "customs_xml,approval_record_json"
+)
+
+
+def is_supabase_active() -> bool:
+    """Return True when Supabase persistence should be used for database calls."""
+    if os.getenv("USE_SUPABASE_IN_TESTS"):
+        return settings.supabase_configured
+    if "pytest" in sys.modules:
+        return False
+    return settings.supabase_configured
+
+
+def get_storage_backend() -> str:
+    """Return the active storage backend name ('supabase' or 'sqlite')."""
+    return "supabase" if is_supabase_active() else "sqlite"
+
+
+def _get_supabase_client() -> httpx.Client:
+    global _supabase_client
+    if _supabase_client is None:
+        _supabase_client = httpx.Client(timeout=15.0)
+    return _supabase_client
+
+
+def _supabase_request(
+    method: str,
+    table: str,
+    *,
+    params: Optional[Dict[str, str]] = None,
+    json_body: Any = None,
+    prefer: Optional[str] = None,
+) -> httpx.Response:
+    url = f"{settings.SUPABASE_URL}/rest/v1/{table}"
+    headers = {
+        "apikey": settings.SUPABASE_SECRET_KEY,
+        "Authorization": f"Bearer {settings.SUPABASE_SECRET_KEY}",
+        "Content-Type": "application/json",
+    }
+    if prefer:
+        headers["Prefer"] = prefer
+
+    response = _get_supabase_client().request(
+        method, url, params=params, json=json_body, headers=headers
+    )
+    response.raise_for_status()
+    return response
+
+
+def _decode_json(value: Any, default: Any = None) -> Any:
+    if value is None:
+        return default
+    if isinstance(value, (dict, list)):
+        return value
+    if isinstance(value, str):
+        return json.loads(value) if value else default
+    return default
+
+
+def _col(row: Any, key: str, default: Any = None) -> Any:
+    if isinstance(row, dict):
+        return row.get(key, default)
+    try:
+        return row[key]
+    except (KeyError, IndexError):
+        return default
+
+
+def _row_to_shipment(row: Any) -> Dict[str, Any]:
+    return {
+        "shipment_id": _col(row, "shipment_id"),
+        "created_at": _col(row, "created_at"),
+        "status": _col(row, "status"),
+        "overall_risk_score": _col(row, "overall_risk_score"),
+        "current_node": _col(row, "current_node"),
+        "product_description": _col(row, "product_description"),
+        "shipper_name": _col(row, "shipper_name"),
+        "consignee_name": _col(row, "consignee_name"),
+        "discrepancy_count": _col(row, "discrepancy_count", 0),
+        "files": _decode_json(_col(row, "files_json"), {}),
+        "extracted_data": _decode_json(_col(row, "extracted_data_json")),
+        "audit_report": _decode_json(_col(row, "audit_report_json")),
+        "hs_result": _decode_json(_col(row, "hs_result_json")),
+        "sanctions_result": _decode_json(_col(row, "sanctions_result_json")),
+        "approval_record": _decode_json(_col(row, "approval_record_json")),
+        "customs_xml": _col(row, "customs_xml"),
+        "updated_at": _col(row, "updated_at"),
+    }
+
+
+def _row_to_summary(row: Any) -> Dict[str, Any]:
+    approval = _decode_json(_col(row, "approval_record_json")) or {}
+    raw_status = approval.get("status")
+    approval_status = raw_status if raw_status in ("APPROVED", "REJECTED") else "PENDING"
+    return {
+        "shipment_id": _col(row, "shipment_id"),
+        "created_at": _col(row, "created_at"),
+        "status": _col(row, "status"),
+        "overall_risk_score": _col(row, "overall_risk_score"),
+        "current_node": _col(row, "current_node"),
+        "product_description": _col(row, "product_description"),
+        "shipper_name": _col(row, "shipper_name"),
+        "consignee_name": _col(row, "consignee_name"),
+        "discrepancy_count": _col(row, "discrepancy_count", 0),
+        "has_xml": bool(_col(row, "customs_xml")),
+        "approval_status": approval_status,
+    }
+
+
+def _row_to_audit_log(row: Any) -> Dict[str, Any]:
+    return {
+        "id": _col(row, "id"),
+        "shipment_id": _col(row, "shipment_id"),
+        "timestamp": _col(row, "timestamp"),
+        "action": _col(row, "action"),
+        "agent": _col(row, "agent"),
+        "description": _col(row, "description"),
+        "metadata": _decode_json(_col(row, "metadata_json"), {}),
+    }
+
 
 def get_db_connection() -> sqlite3.Connection:
     conn = sqlite3.connect(str(settings.DATABASE_PATH))
     conn.row_factory = sqlite3.Row
     return conn
 
+
 def init_db():
+    if is_supabase_active():
+        return
+
     conn = get_db_connection()
     cursor = conn.cursor()
 
@@ -54,10 +208,54 @@ def init_db():
     conn.commit()
     conn.close()
 
+
 def save_shipment(shipment_data: Dict[str, Any]):
+    now = datetime.now(timezone.utc).isoformat()
+
+    if is_supabase_active():
+        shipment_id = shipment_data["shipment_id"]
+        patch_payload: Dict[str, Any] = {"updated_at": now}
+
+        for field in _SCALAR_FIELDS:
+            if shipment_data.get(field) is not None:
+                patch_payload[field] = shipment_data[field]
+
+        for src_key, col_key in _JSON_FIELD_MAP:
+            if shipment_data.get(src_key) is not None:
+                patch_payload[col_key] = shipment_data[src_key]
+
+        patch_resp = _supabase_request(
+            "PATCH",
+            "shipments",
+            params={"shipment_id": f"eq.{shipment_id}"},
+            json_body=patch_payload,
+            prefer="return=representation",
+        )
+        if patch_resp.json():
+            return
+
+        insert_payload: Dict[str, Any] = {
+            "shipment_id": shipment_id,
+            "created_at": shipment_data.get("created_at", now),
+            "status": shipment_data.get("status", "INGESTED"),
+            "overall_risk_score": shipment_data.get("overall_risk_score", "LOW"),
+            "current_node": shipment_data.get("current_node", "Document Extraction"),
+            "discrepancy_count": shipment_data.get("discrepancy_count", 0),
+            "files_json": shipment_data.get("files") or {},
+            "updated_at": now,
+        }
+        insert_payload.update(patch_payload)
+
+        _supabase_request(
+            "POST",
+            "shipments",
+            json_body=insert_payload,
+            prefer="resolution=merge-duplicates,return=minimal",
+        )
+        return
+
     conn = get_db_connection()
     cursor = conn.cursor()
-    now = datetime.now(timezone.utc).isoformat()
 
     cursor.execute("""
     INSERT INTO shipments (
@@ -105,63 +303,54 @@ def save_shipment(shipment_data: Dict[str, Any]):
     conn.commit()
     conn.close()
 
+
 def get_shipment(shipment_id: str) -> Optional[Dict[str, Any]]:
+    if is_supabase_active():
+        resp = _supabase_request(
+            "GET",
+            "shipments",
+            params={"shipment_id": f"eq.{shipment_id}", "select": "*", "limit": "1"},
+        )
+        rows = resp.json()
+        return _row_to_shipment(rows[0]) if rows else None
+
     conn = get_db_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM shipments WHERE shipment_id = ?", (shipment_id,))
     row = cursor.fetchone()
     conn.close()
 
-    if not row:
-        return None
+    return _row_to_shipment(row) if row else None
 
-    return {
-        "shipment_id": row["shipment_id"],
-        "created_at": row["created_at"],
-        "status": row["status"],
-        "overall_risk_score": row["overall_risk_score"],
-        "current_node": row["current_node"],
-        "product_description": row["product_description"],
-        "shipper_name": row["shipper_name"],
-        "consignee_name": row["consignee_name"],
-        "discrepancy_count": row["discrepancy_count"],
-        "files": json.loads(row["files_json"]) if row["files_json"] else {},
-        "extracted_data": json.loads(row["extracted_data_json"]) if row["extracted_data_json"] else None,
-        "audit_report": json.loads(row["audit_report_json"]) if row["audit_report_json"] else None,
-        "hs_result": json.loads(row["hs_result_json"]) if row["hs_result_json"] else None,
-        "sanctions_result": json.loads(row["sanctions_result_json"]) if row["sanctions_result_json"] else None,
-        "approval_record": json.loads(row["approval_record_json"]) if row["approval_record_json"] else None,
-        "customs_xml": row["customs_xml"],
-        "updated_at": row["updated_at"]
-    }
 
 def list_shipments() -> List[Dict[str, Any]]:
+    if is_supabase_active():
+        resp = _supabase_request(
+            "GET",
+            "shipments",
+            params={"select": _SUMMARY_COLUMNS, "order": "created_at.desc"},
+        )
+        return [_row_to_summary(row) for row in resp.json()]
+
     conn = get_db_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM shipments ORDER BY created_at DESC")
     rows = cursor.fetchall()
     conn.close()
 
-    result = []
-    for row in rows:
-        result.append({
-            "shipment_id": row["shipment_id"],
-            "created_at": row["created_at"],
-            "status": row["status"],
-            "overall_risk_score": row["overall_risk_score"],
-            "current_node": row["current_node"],
-            "product_description": row["product_description"],
-            "shipper_name": row["shipper_name"],
-            "consignee_name": row["consignee_name"],
-            "discrepancy_count": row["discrepancy_count"],
-            "has_xml": bool(row["customs_xml"]),
-            "approval_status": "APPROVED" if row["approval_record_json"] and json.loads(row["approval_record_json"]).get("status") == "APPROVED" else (
-                "REJECTED" if row["approval_record_json"] and json.loads(row["approval_record_json"]).get("status") == "REJECTED" else "PENDING"
-            )
-        })
-    return result
+    return [_row_to_summary(row) for row in rows]
+
 
 def delete_shipment(shipment_id: str) -> bool:
+    if is_supabase_active():
+        resp = _supabase_request(
+            "DELETE",
+            "shipments",
+            params={"shipment_id": f"eq.{shipment_id}"},
+            prefer="return=representation",
+        )
+        return len(resp.json()) > 0
+
     conn = get_db_connection()
     cursor = conn.cursor()
     cursor.execute("DELETE FROM audit_logs WHERE shipment_id = ?", (shipment_id,))
@@ -171,7 +360,25 @@ def delete_shipment(shipment_id: str) -> bool:
     conn.close()
     return deleted
 
+
 def add_audit_log(entry: Dict[str, Any]):
+    if is_supabase_active():
+        _supabase_request(
+            "POST",
+            "audit_logs",
+            json_body={
+                "id": entry["id"],
+                "shipment_id": entry["shipment_id"],
+                "timestamp": entry["timestamp"],
+                "action": entry["action"],
+                "agent": entry["agent"],
+                "description": entry["description"],
+                "metadata_json": entry.get("metadata", {}),
+            },
+            prefer="return=minimal",
+        )
+        return
+
     conn = get_db_connection()
     cursor = conn.cursor()
     cursor.execute("""
@@ -189,22 +396,24 @@ def add_audit_log(entry: Dict[str, Any]):
     conn.commit()
     conn.close()
 
+
 def get_audit_logs(shipment_id: str) -> List[Dict[str, Any]]:
+    if is_supabase_active():
+        resp = _supabase_request(
+            "GET",
+            "audit_logs",
+            params={
+                "shipment_id": f"eq.{shipment_id}",
+                "select": "*",
+                "order": "timestamp.asc",
+            },
+        )
+        return [_row_to_audit_log(row) for row in resp.json()]
+
     conn = get_db_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM audit_logs WHERE shipment_id = ? ORDER BY timestamp ASC", (shipment_id,))
     rows = cursor.fetchall()
     conn.close()
 
-    logs = []
-    for row in rows:
-        logs.append({
-            "id": row["id"],
-            "shipment_id": row["shipment_id"],
-            "timestamp": row["timestamp"],
-            "action": row["action"],
-            "agent": row["agent"],
-            "description": row["description"],
-            "metadata": json.loads(row["metadata_json"]) if row["metadata_json"] else {}
-        })
-    return logs
+    return [_row_to_audit_log(row) for row in rows]

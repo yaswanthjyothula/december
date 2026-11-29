@@ -6,15 +6,25 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
       colors: {
-        navy: {
-          900: '#0B132B',
-          800: '#1C2541',
-          700: '#3A506B',
-          600: '#5BC0BE',
-          50: '#F0F4F8'
-        }
-      }
+        ledger: {
+          paper: '#F4F5F7',
+          well: '#ECEEF2',
+          rule: '#D4D8E0',
+          sheet: '#FFFFFF',
+        },
+        port: {
+          ink: '#0F1E33',
+          slate: '#4B586B',
+          muted: '#6C788A',
+          cobalt: '#174EA6',
+          cobaltHover: '#123E85',
+        },
+      },
     },
   },
   plugins: [],

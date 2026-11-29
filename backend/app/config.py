@@ -20,8 +20,20 @@ class Settings(BaseModel):
     GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
     # Supabase configuration
-    SUPABASE_URL: str = os.getenv("SUPABASE_URL", "")
-    SUPABASE_SECRET_KEY: str = os.getenv("SUPABASE_SECRET_KEY", "")
+    SUPABASE_URL: str = os.getenv("SUPABASE_URL", "").rstrip("/")
+    SUPABASE_SECRET_KEY: str = (
+        os.getenv("SUPABASE_SECRET_KEY", "").strip()
+        or os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    )
+
+    @property
+    def supabase_configured(self) -> bool:
+        return (
+            bool(self.SUPABASE_URL)
+            and self.SUPABASE_URL.startswith("http")
+            and bool(self.SUPABASE_SECRET_KEY)
+            and not self.SUPABASE_SECRET_KEY.startswith("your_")
+        )
 
     # Server configuration
     HOST: str = os.getenv("HOST", "0.0.0.0")

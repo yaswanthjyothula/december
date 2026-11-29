@@ -1,22 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  UserCheck, 
-  CheckCircle2, 
-  XCircle, 
-  RefreshCw, 
-  AlertTriangle, 
-  Shield, 
-  Sparkles, 
-  FileCode,
-  ArrowRight,
-  Info
+import {
+  UserCheck,
+  CheckCircle2,
+  XCircle,
+  RefreshCw,
+  Shield,
+  FileCode
 } from 'lucide-react';
 
-export default function ApprovalModal({ 
-  shipment, 
-  onSubmitDecision, 
-  isSubmitting, 
-  onNavigate 
+export default function ApprovalModal({
+  shipment,
+  onSubmitDecision,
+  isSubmitting,
+  onNavigate
 }) {
   const [decision, setDecision] = useState('APPROVED');
   const [reviewerName, setReviewerName] = useState('Marcus Vance');
@@ -35,7 +31,6 @@ export default function ApprovalModal({
     }
   }, [shipment]);
 
-  // One-Click "Apply Recommended AI Fixes"
   const handleApplyAIFixes = () => {
     setDecision('APPROVED');
     setOverrideWeight('1420');
@@ -57,153 +52,153 @@ export default function ApprovalModal({
     });
   };
 
+  if (!shipment) {
+    return (
+      <div className="bg-ledger-sheet border border-ledger-rule p-12 text-center">
+        <UserCheck className="w-8 h-8 text-port-muted mx-auto mb-3" />
+        <h3 className="text-sm font-semibold text-port-ink">No dossier selected for sign-off</h3>
+        <p className="text-xs text-port-slate mt-1 max-w-sm mx-auto">
+          Choose a shipment from the queue or load a demo preset to review findings and record a broker determination.
+        </p>
+      </div>
+    );
+  }
+
   const audit = shipment?.audit_report;
   const hs = shipment?.hs_result;
   const sanctions = shipment?.sanctions_result;
   const isApprovedAlready = shipment?.approval_record?.status === 'APPROVED';
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <section className="bg-ledger-sheet border border-ledger-rule">
       {/* Header */}
-      <div className="p-6 bg-navy-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-blue-600 text-white shadow-xs">
-            <UserCheck className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-white">Customs Broker Approval Center</h3>
-            <p className="text-xs text-slate-400">
-              Mandatory Human-in-the-Loop decision gate prior to customs declaration compilation
-            </p>
-          </div>
+      <div className="px-6 py-4 border-b border-ledger-rule flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-port-ink">Broker compliance sign-off</h2>
+          <p className="text-xs text-port-slate mt-0.5">
+            Mandatory human approval gate before WCO customs declaration XML can be compiled.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        {!isApprovedAlready && (
           <button
             type="button"
             onClick={handleApplyAIFixes}
-            className="flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition-all"
-            title="Auto-fills weight reconciliation to 1,420 kg and recommended HS code"
+            className="px-3 py-1.5 rounded border border-ledger-rule bg-ledger-paper hover:bg-ledger-well text-port-ink text-xs font-medium transition-colors self-start sm:self-center"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Apply Recommended AI Fixes</span>
+            Fill recommended reconciliation
           </button>
-        </div>
+        )}
       </div>
 
       <div className="p-6">
-        {/* Compliance Summary Quick Pills */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 mb-6">
-          <div className={`p-4 rounded-xl border text-xs ${
-            audit?.has_discrepancies ? 'bg-amber-50/80 border-amber-200 text-amber-900' : 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
-          }`}>
-            <span className="font-bold block text-[11px] uppercase tracking-wide">Document Auditor Status</span>
-            <div className="text-sm font-extrabold mt-0.5">
-              {audit?.has_discrepancies ? `${audit.total_discrepancies} Discrepancy Flag(s)` : 'Zero Mismatches (PASS)'}
+        {/* 3-Column Summary Ledger */}
+        <div className="grid grid-cols-1 md:grid-cols-3 border border-ledger-rule divide-y md:divide-y-0 md:divide-x divide-ledger-rule mb-6">
+          <div className="p-4 text-xs">
+            <div className="text-port-slate">Document audit</div>
+            <div className={`text-sm font-semibold mt-1 ${audit?.has_discrepancies ? 'text-[#78350F]' : 'text-[#14532D]'}`}>
+              {audit?.has_discrepancies ? `${audit.total_discrepancies} discrepancy flagged` : 'All checks aligned'}
             </div>
             {audit?.has_discrepancies && (
-              <span className="text-[11px] text-amber-700 block mt-1">
-                Weight variance flagged (+180 kg). Reconcile below.
-              </span>
+              <div className="text-[11px] text-port-muted mt-1">
+                Reconcile weight override below before release.
+              </div>
             )}
           </div>
 
-          <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/80 text-blue-900 text-xs">
-            <span className="font-bold block text-[11px] uppercase tracking-wide">Tariff Recommendation</span>
-            <div className="text-sm font-extrabold font-mono mt-0.5">
+          <div className="p-4 text-xs">
+            <div className="text-port-slate">Tariff recommendation</div>
+            <div className="text-sm font-semibold font-mono text-port-ink mt-1">
               HS {hs?.suggested_code || '8537.10'}
             </div>
-            <span className="text-[11px] text-blue-700 block mt-1">
-              {(hs?.confidence_score * 100 || 94).toFixed(0)}% confidence under GRI 1.
-            </span>
+            <div className="text-[11px] text-port-muted mt-1 tabular-nums">
+              {((hs?.confidence_score ?? 0.94) * 100).toFixed(0)}% GRI 1 confidence
+            </div>
           </div>
 
-          <div className={`p-4 rounded-xl border text-xs ${
-            sanctions?.is_cleared ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900' : 'bg-rose-50/80 border-rose-200 text-rose-900'
-          }`}>
-            <span className="font-bold block text-[11px] uppercase tracking-wide">Sanctions Screening</span>
-            <div className="text-sm font-extrabold mt-0.5">
-              {sanctions?.is_cleared ? 'Parties Cleared (0 Hits)' : `${sanctions?.total_hits || 0} Risk Matches`}
+          <div className="p-4 text-xs">
+            <div className="text-port-slate">Sanctions screening</div>
+            <div className={`text-sm font-semibold mt-1 ${sanctions?.is_cleared ? 'text-[#14532D]' : 'text-[#881337]'}`}>
+              {sanctions?.is_cleared ? 'Parties cleared' : `${sanctions?.total_hits || 0} risk matches`}
             </div>
-            <span className={`text-[11px] block mt-1 ${sanctions?.is_cleared ? 'text-emerald-700' : 'text-rose-700'}`}>
-              {sanctions?.is_cleared ? 'UN/OFAC entity check passed.' : 'Requires identity verification.'}
-            </span>
+            <div className="text-[11px] text-port-muted mt-1">
+              {sanctions?.is_cleared ? 'No UN or OFAC matches found.' : 'Manual identity check required.'}
+            </div>
           </div>
         </div>
 
         {isApprovedAlready ? (
-          <div className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-8 text-center space-y-4">
-            <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600 mx-auto">
-              <CheckCircle2 className="w-8 h-8" />
-            </div>
+          <div className="bg-[#ECFDF3] border border-[#BBF7D0] p-8 text-center space-y-4">
+            <CheckCircle2 className="w-8 h-8 text-[#14532D] mx-auto" />
             <div>
-              <h4 className="text-lg font-bold text-emerald-950">Shipment Approved & Verified</h4>
-              <p className="text-xs text-emerald-700 mt-1 max-w-md mx-auto leading-relaxed">
-                Licensed Customs Broker <strong className="font-semibold text-emerald-950">{shipment.approval_record.reviewer_name}</strong> approved this dossier on{' '}
+              <h3 className="text-base font-semibold text-[#14532D]">Dossier approved for customs filing</h3>
+              <p className="text-xs text-port-slate mt-1 max-w-md mx-auto leading-relaxed">
+                Signed off by <strong className="text-port-ink">{shipment.approval_record.reviewer_name}</strong> on{' '}
                 {new Date(shipment.approval_record.timestamp).toLocaleString()}.
               </p>
             </div>
 
-            <div className="text-xs bg-white p-3.5 rounded-xl border border-emerald-200 max-w-md mx-auto font-mono text-slate-700 space-y-1">
-              <div>Adopted HS: <strong>{shipment.approval_record.selected_hs_code}</strong></div>
-              <div>Declared Gross Weight: <strong>{shipment.approval_record.override_gross_weight_kg || '1420'} kg</strong></div>
+            <div className="text-xs bg-white p-3.5 border border-[#BBF7D0] max-w-md mx-auto font-mono text-port-ink space-y-1 tabular-nums">
+              <div>Adopted HS code: <strong>{shipment.approval_record.selected_hs_code}</strong></div>
+              <div>Declared gross mass: <strong>{shipment.approval_record.override_gross_weight_kg || '1420'} kg</strong></div>
             </div>
 
             {onNavigate && (
               <button
+                type="button"
                 onClick={() => onNavigate('declaration')}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition-all inline-flex items-center gap-2"
+                className="bg-[#14532D] hover:bg-[#166534] text-white font-semibold text-xs px-5 py-2.5 rounded transition-colors inline-flex items-center gap-2"
               >
                 <FileCode className="w-4 h-4" />
-                <span>View & Download Customs Declaration XML →</span>
+                <span>View customs XML</span>
               </button>
             )}
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Determination Radio Selectors */}
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {/* Determination Options */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">
-                Broker Compliance Determination
-              </label>
+              <span className="block text-xs font-semibold text-port-ink mb-2">
+                Compliance determination
+              </span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <button
                   type="button"
                   onClick={() => setDecision('APPROVED')}
-                  className={`flex items-center justify-center gap-2 p-3.5 rounded-xl border text-xs font-bold transition-all ${
+                  className={`flex items-center justify-center gap-2 p-3 border text-xs font-semibold transition-colors ${
                     decision === 'APPROVED'
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-800 shadow-xs ring-2 ring-emerald-500/20'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-[#14532D] bg-[#ECFDF3] text-[#14532D]'
+                      : 'border-ledger-rule bg-white text-port-slate hover:bg-ledger-paper'
                   }`}
                 >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Approve Shipment
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Approve shipment</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setDecision('REJECTED')}
-                  className={`flex items-center justify-center gap-2 p-3.5 rounded-xl border text-xs font-bold transition-all ${
+                  className={`flex items-center justify-center gap-2 p-3 border text-xs font-semibold transition-colors ${
                     decision === 'REJECTED'
-                      ? 'border-rose-600 bg-rose-50 text-rose-800 shadow-xs ring-2 ring-rose-500/20'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-[#881337] bg-[#FFF1F2] text-[#881337]'
+                      : 'border-ledger-rule bg-white text-port-slate hover:bg-ledger-paper'
                   }`}
                 >
-                  <XCircle className="w-4 h-4 text-rose-600" />
-                  Reject Shipment
+                  <XCircle className="w-4 h-4" />
+                  <span>Reject shipment</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setDecision('CORRECTION_REQUESTED')}
-                  className={`flex items-center justify-center gap-2 p-3.5 rounded-xl border text-xs font-bold transition-all ${
+                  className={`flex items-center justify-center gap-2 p-3 border text-xs font-semibold transition-colors ${
                     decision === 'CORRECTION_REQUESTED'
-                      ? 'border-amber-600 bg-amber-50 text-amber-800 shadow-xs ring-2 ring-amber-500/20'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-[#B45309] bg-[#FFFBEB] text-[#78350F]'
+                      : 'border-ledger-rule bg-white text-port-slate hover:bg-ledger-paper'
                   }`}
                 >
-                  <RefreshCw className="w-4 h-4 text-amber-600" />
-                  Request Amendment
+                  <RefreshCw className="w-4 h-4" />
+                  <span>Request amendment</span>
                 </button>
               </div>
             </div>
@@ -211,114 +206,121 @@ export default function ApprovalModal({
             {/* Reviewer Details */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Customs Broker Full Name
+                <label className="block text-xs font-medium text-port-ink mb-1">
+                  Customs broker name
                 </label>
                 <input
                   type="text"
                   value={reviewerName}
                   onChange={(e) => setReviewerName(e.target.value)}
                   required
-                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
+                  className="w-full text-xs px-3 py-2 rounded border border-ledger-rule bg-white text-port-ink"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  License / Registration Credentials
+                <label className="block text-xs font-medium text-port-ink mb-1">
+                  License / registration credential
                 </label>
                 <input
                   type="text"
                   value={reviewerRole}
                   onChange={(e) => setReviewerRole(e.target.value)}
                   required
-                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
+                  className="w-full text-xs px-3 py-2 rounded border border-ledger-rule bg-white text-port-ink"
                 />
               </div>
             </div>
 
-            {/* Overrides & Reconciliations */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            {/* Reconciled Overrides */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-ledger-paper p-4 border border-ledger-rule">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Approved Tariff HS Code
+                <label className="block text-xs font-medium text-port-ink mb-1">
+                  Adopted tariff HS code
                 </label>
                 <input
                   type="text"
                   value={selectedHsCode}
                   onChange={(e) => setSelectedHsCode(e.target.value)}
-                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono font-bold"
+                  className="w-full text-xs px-3 py-2 rounded border border-ledger-rule bg-white font-mono font-semibold text-port-ink"
                   placeholder="e.g. 8537.10"
                 />
-                <span className="text-[10px] text-slate-400 mt-1 block">Selected tariff code for the customs declaration.</span>
+                <span className="text-[11px] text-port-muted mt-1 block">
+                  Written to the WCO declaration TariffClassificationCode element.
+                </span>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Reconciled Gross Weight (kg)
+                <label className="block text-xs font-medium text-port-ink mb-1">
+                  Reconciled gross weight (kg)
                 </label>
                 <input
                   type="number"
                   step="0.01"
                   value={overrideWeight}
                   onChange={(e) => setOverrideWeight(e.target.value)}
-                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono font-bold"
+                  className="w-full text-xs px-3 py-2 rounded border border-ledger-rule bg-white font-mono font-semibold tabular-nums text-port-ink"
                   placeholder="e.g. 1420"
                 />
-                <span className="text-[10px] text-slate-400 mt-1 block">Resolves the 180 kg weight discrepancy for filing.</span>
+                <span className="text-[11px] text-port-muted mt-1 block">
+                  Overrides mismatched document weights on the final customs declaration.
+                </span>
               </div>
             </div>
 
-            {/* Audit Justification Notes */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Audit Notes & Legal Reconciliation Justification
+              <label className="block text-xs font-medium text-port-ink mb-1">
+                Reconciliation justification notes
               </label>
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
                 required
-                className="w-full text-xs p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 font-sans leading-relaxed"
-                placeholder="Enter justification for approval or reason for rejection..."
+                className="w-full text-xs p-3 rounded border border-ledger-rule bg-white text-port-ink leading-relaxed"
+                placeholder="Document the evidence supporting approval, amendment, or rejection..."
               />
             </div>
 
-            {/* Legal Notice */}
-            <div className="text-[11px] text-slate-500 bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex items-center gap-2">
-              <Shield className="w-4 h-4 text-blue-600 shrink-0" />
+            <div className="text-[11px] text-port-slate bg-ledger-paper p-3.5 border border-ledger-rule flex items-center gap-2">
+              <Shield className="w-4 h-4 text-port-cobalt shrink-0" />
               <span>
-                Submission stamps the immutable regulatory audit trail and unlocks generation of the WCO XML declaration.
+                Submitting records a timestamped entry in the audit log and unlocks WCO Data Model v3.0 XML generation if approved.
               </span>
             </div>
 
-            {/* Submit Action Button */}
             <button
               type="submit"
               disabled={isSubmitting}
-              className={`w-full py-3.5 px-4 rounded-xl text-xs font-bold text-white shadow-sm transition-all ${
+              className={`w-full py-3 px-4 rounded text-xs font-semibold text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-50 ${
                 decision === 'APPROVED'
-                  ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'
+                  ? 'bg-[#14532D] hover:bg-[#166534]'
                   : decision === 'REJECTED'
-                  ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20'
-                  : 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/20'
-              } disabled:opacity-50 flex items-center justify-center gap-2`}
+                  ? 'bg-[#881337] hover:bg-[#9F1239]'
+                  : 'bg-[#B45309] hover:bg-[#92400E]'
+              }`}
             >
               {isSubmitting ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Recording Decision & Generating XML...</span>
+                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span>Recording decision...</span>
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Confirm & Finalize Decision: {decision}</span>
+                  <span>
+                    {decision === 'APPROVED'
+                      ? 'Approve and generate XML'
+                      : decision === 'REJECTED'
+                      ? 'Confirm rejection'
+                      : 'Send amendment request'}
+                  </span>
                 </>
               )}
             </button>
           </form>
         )}
       </div>
-    </div>
+    </section>
   );
 }

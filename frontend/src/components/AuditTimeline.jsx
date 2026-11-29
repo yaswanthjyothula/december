@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { History, CheckCircle2, Shield, UserCheck, FileSearch, Scale, FileCode, Clock, Download, Copy, Check } from 'lucide-react';
+import { History, Shield, UserCheck, FileSearch, Scale, FileCode, Clock, Download, Copy, Check } from 'lucide-react';
 
 export default function AuditTimeline({ auditLogs }) {
   const [copied, setCopied] = useState(false);
@@ -21,12 +21,15 @@ export default function AuditTimeline({ auditLogs }) {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+
   if (!auditLogs || auditLogs.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">
-        <History className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-        <h3 className="text-sm font-semibold text-slate-700">No Audit Trail Recorded Yet</h3>
-        <p className="text-xs text-slate-500 mt-1">Actions taken across this shipment will be immutably recorded here.</p>
+      <div className="bg-ledger-sheet border border-ledger-rule p-12 text-center">
+        <History className="w-8 h-8 text-port-muted mx-auto mb-2.5" />
+        <h3 className="text-sm font-semibold text-port-ink">No audit events recorded yet</h3>
+        <p className="text-xs text-port-slate mt-1">
+          Every extraction, discrepancy check, and broker sign-off is appended chronologically here.
+        </p>
       </div>
     );
   }
@@ -34,43 +37,41 @@ export default function AuditTimeline({ auditLogs }) {
   const getActionIcon = (action) => {
     if (action.includes('UPLOAD')) return FileSearch;
     if (action.includes('AUDIT')) return Scale;
-    if (action.includes('CLASSIFICATION')) return Shield;
-    if (action.includes('SANCTIONS')) return Shield;
+    if (action.includes('CLASSIFICATION') || action.includes('SANCTIONS')) return Shield;
     if (action.includes('DECISION') || action.includes('APPROVED')) return UserCheck;
     if (action.includes('XML')) return FileCode;
     return Clock;
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+    <section className="bg-ledger-sheet border border-ledger-rule">
+      <div className="px-6 py-4 border-b border-ledger-rule flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <History className="w-5 h-5 text-blue-600" />
-            Immutable Regulatory Audit Trail
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Cryptographically timestamped chronological log of all AI agent decisions and human broker determinations.
+          <h2 className="text-base font-semibold text-port-ink">Regulatory audit log</h2>
+          <p className="text-xs text-port-slate mt-0.5">
+            Chronological record of automated checks and licensed broker determinations.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-mono font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md">
-            {auditLogs.length} Events Logged
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-mono text-port-ink bg-ledger-paper border border-ledger-rule px-2.5 py-1 rounded tabular-nums">
+            {auditLogs.length} events
           </span>
 
           <button
+            type="button"
             onClick={handleCopyLogs}
-            className="flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-md transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-port-ink bg-ledger-paper hover:bg-ledger-well border border-ledger-rule px-2.5 py-1 rounded transition-colors"
             title="Copy audit trail JSON to clipboard"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#14532D]" /> : <Copy className="w-3.5 h-3.5 text-port-slate" />}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
 
           <button
+            type="button"
             onClick={handleExportJSON}
-            className="flex items-center gap-1 text-xs font-semibold text-white bg-slate-900 hover:bg-blue-600 px-3 py-1 rounded-md transition-colors shadow-2xs"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-port-ink hover:bg-port-cobalt px-3 py-1 rounded transition-colors"
             title="Download audit trail as JSON file"
           >
             <Download className="w-3.5 h-3.5" />
@@ -79,57 +80,63 @@ export default function AuditTimeline({ auditLogs }) {
         </div>
       </div>
 
-      <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
-        {auditLogs.map((log) => {
-          const Icon = getActionIcon(log.action);
-          const isApproval = log.action.includes('APPROVED');
-          const isCritical = log.action.includes('REJECTED') || (log.metadata && log.metadata.critical > 0);
+      <div className="p-6">
+        <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-px before:bg-ledger-rule">
+          {auditLogs.map((log) => {
+            const Icon = getActionIcon(log.action);
+            const isApproval = log.action.includes('APPROVED');
+            const isCritical = log.action.includes('REJECTED') || (log.metadata && log.metadata.critical > 0);
 
-          return (
-            <div key={log.id} className="relative flex items-start gap-4">
-              {/* Dot Icon */}
-              <div className={`absolute -left-6 mt-1 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-white ${
-                isApproval 
-                  ? 'border-emerald-600 text-emerald-600' 
-                  : isCritical 
-                  ? 'border-rose-600 text-rose-600' 
-                  : 'border-blue-600 text-blue-600'
-              }`}>
-                <Icon className="w-3 h-3" />
-              </div>
-
-              {/* Content Card */}
-              <div className="bg-slate-50/80 border border-slate-200 rounded-xl p-4 flex-1">
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold font-mono text-slate-900 uppercase">
-                      {log.action.replace(/_/g, ' ')}
-                    </span>
-                    <span className="text-[10px] bg-white border border-slate-200 text-slate-600 px-2 py-0.5 rounded font-semibold">
-                      Agent: {log.agent}
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-slate-400 font-mono">
-                    {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                  </span>
+            return (
+              <div key={log.id} className="relative flex items-start gap-4">
+                <div
+                  className={`absolute -left-6 mt-2 w-5 h-5 rounded-full flex items-center justify-center border bg-white ${
+                    isApproval
+                      ? 'border-[#14532D] text-[#14532D]'
+                      : isCritical
+                      ? 'border-[#881337] text-[#881337]'
+                      : 'border-port-cobalt text-port-cobalt'
+                  }`}
+                >
+                  <Icon className="w-3 h-3" />
                 </div>
 
-                <p className="text-xs text-slate-700 mt-1 leading-relaxed">{log.description}</p>
-
-                {log.metadata && Object.keys(log.metadata).length > 0 && (
-                  <div className="mt-2.5 pt-2 border-t border-slate-200/60 flex flex-wrap gap-2 text-[10px] font-mono text-slate-500">
-                    {Object.entries(log.metadata).map(([k, v]) => (
-                      <span key={k} className="bg-white px-2 py-0.5 rounded border border-slate-200">
-                        {k}: <strong className="text-slate-800">{String(v)}</strong>
+                <div className="bg-ledger-paper border border-ledger-rule p-4 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-mono font-semibold text-port-ink">
+                        {log.action.replace(/_/g, ' ')}
                       </span>
-                    ))}
+                      <span className="text-[11px] bg-white border border-ledger-rule text-port-slate px-2 py-0.5 rounded">
+                        {log.agent}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-port-muted font-mono tabular-nums">
+                      {new Date(log.timestamp).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                      })}
+                    </span>
                   </div>
-                )}
+
+                  <p className="text-xs text-port-slate mt-1.5 leading-relaxed max-w-[75ch]">{log.description}</p>
+
+                  {log.metadata && Object.keys(log.metadata).length > 0 && (
+                    <div className="mt-2.5 pt-2 border-t border-ledger-rule flex flex-wrap gap-2 text-[11px] font-mono text-port-slate">
+                      {Object.entries(log.metadata).map(([k, v]) => (
+                        <span key={k} className="bg-white px-2 py-0.5 border border-ledger-rule">
+                          {k}: <strong className="text-port-ink">{String(v)}</strong>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

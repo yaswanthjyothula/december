@@ -1,14 +1,10 @@
 import React, { useState } from 'react';
-import { 
-  FileCode, 
-  Download, 
-  Copy, 
-  Check, 
-  Lock, 
-  ShieldAlert, 
-  ArrowRight, 
-  Code2, 
-  Layers, 
+import {
+  FileCode,
+  Download,
+  Copy,
+  Check,
+  Lock,
   CheckCircle2,
   Info
 } from 'lucide-react';
@@ -30,29 +26,30 @@ export default function XMLDeclarationModal({ shipment, onNavigate }) {
 
   if (!isApproved || !xmlContent) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-12 text-center max-w-2xl mx-auto space-y-4">
-        <div className="bg-amber-100 w-16 h-16 rounded-2xl flex items-center justify-center text-amber-700 mx-auto">
-          <Lock className="w-8 h-8" />
+      <div className="bg-ledger-sheet border border-ledger-rule p-12 text-center max-w-2xl mx-auto space-y-4">
+        <div className="w-12 h-12 bg-[#FFFBEB] border border-[#FDE68A] rounded flex items-center justify-center text-[#78350F] mx-auto">
+          <Lock className="w-5 h-5" />
         </div>
         <div>
-          <h3 className="text-lg font-bold text-slate-900">Customs Declaration XML Withheld</h3>
-          <p className="text-xs text-slate-500 leading-relaxed max-w-md mx-auto mt-1">
-            Under international trade compliance protocols, electronic customs declarations are cryptographically locked until a licensed customs broker resolves discrepancies and signs off.
+          <h2 className="text-base font-semibold text-port-ink">Customs XML withheld pending sign-off</h2>
+          <p className="text-xs text-port-slate leading-relaxed max-w-md mx-auto mt-1">
+            Electronic customs declarations remain locked until a licensed customs broker reconciles discrepancies and records approval.
           </p>
         </div>
 
-        <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 font-mono inline-block">
-          Dossier: <span className="font-bold text-slate-900">{shipment?.shipment_id || 'N/A'}</span> • Status: <strong className="text-amber-700 font-bold">{shipment?.status || 'AWAITING_APPROVAL'}</strong>
+        <div className="px-3.5 py-2 bg-ledger-paper border border-ledger-rule text-xs text-port-slate font-mono inline-block">
+          Dossier <strong className="text-port-ink">{shipment?.shipment_id || 'N/A'}</strong> —{' '}
+          <strong className="text-[#78350F]">{shipment?.status || 'AWAITING_APPROVAL'}</strong>
         </div>
 
         {onNavigate && (
-          <div className="pt-2">
+          <div className="pt-1">
             <button
+              type="button"
               onClick={() => onNavigate('approval')}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition-all inline-flex items-center gap-2"
+              className="bg-port-cobalt hover:bg-port-cobaltHover text-white font-semibold text-xs px-5 py-2.5 rounded transition-colors"
             >
-              <span>Go to Approval Center to Authorize XML Generation</span>
-              <ArrowRight className="w-4 h-4" />
+              Open Broker Sign-Off
             </button>
           </div>
         )}
@@ -61,98 +58,90 @@ export default function XMLDeclarationModal({ shipment, onNavigate }) {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <section className="bg-ledger-sheet border border-ledger-rule">
       {/* Header */}
-      <div className="p-6 bg-navy-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-emerald-600 text-white shadow-xs">
-            <FileCode className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-white">WCO Customs Declaration (XML)</h3>
-            <p className="text-xs text-slate-400">
-              World Customs Organization Data Model v3.0 / US CBP Form 7501 ACE Electronic Format
-            </p>
-          </div>
+      <div className="px-6 py-4 border-b border-ledger-rule flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-port-ink">WCO customs declaration XML</h2>
+          <p className="text-xs text-port-slate mt-0.5">
+            World Customs Organization Data Model v3.0 / US CBP Form 7501 ACE structure
+          </p>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => setShowSchemaInfo(!showSchemaInfo)}
-            className="flex items-center gap-1.5 bg-navy-800 hover:bg-navy-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition-all"
+            className="inline-flex items-center gap-1.5 bg-ledger-paper hover:bg-ledger-well text-port-ink px-3 py-1.5 rounded text-xs font-medium border border-ledger-rule transition-colors"
           >
-            <Info className="w-3.5 h-3.5 text-blue-400" />
-            <span>{showSchemaInfo ? 'Hide Schema Info' : 'Schema Info'}</span>
+            <Info className="w-3.5 h-3.5 text-port-cobalt" />
+            <span>{showSchemaInfo ? 'Hide schema notes' : 'Schema notes'}</span>
           </button>
 
           <button
+            type="button"
             onClick={handleCopy}
-            className="flex items-center gap-1.5 bg-navy-800 hover:bg-navy-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition-all"
+            className="inline-flex items-center gap-1.5 bg-ledger-paper hover:bg-ledger-well text-port-ink px-3 py-1.5 rounded text-xs font-medium border border-ledger-rule transition-colors"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copied ? 'Copied to Clipboard!' : 'Copy XML'}</span>
+            {copied ? <Check className="w-3.5 h-3.5 text-[#14532D]" /> : <Copy className="w-3.5 h-3.5" />}
+            <span>{copied ? 'Copied' : 'Copy XML'}</span>
           </button>
 
           <a
             href={getDownloadXMLUrl(shipment.shipment_id)}
             download={`customs_declaration_${shipment.shipment_id}.xml`}
-            className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xs transition-all"
+            className="inline-flex items-center gap-1.5 bg-[#14532D] hover:bg-[#166534] text-white px-4 py-1.5 rounded text-xs font-semibold transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Download .xml File</span>
+            <span>Download XML</span>
           </a>
         </div>
       </div>
 
       <div className="p-6 space-y-4">
-        {/* Verification Success Ribbon */}
-        <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-4 text-xs text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-            <div>
-              <span className="font-bold">Verified Declaration Ready for Single-Window Transmission: </span>
-              Authorized by {shipment.approval_record?.reviewer_name} under Tariff Code {shipment.approval_record?.selected_hs_code}.
-            </div>
+        <div className="bg-[#ECFDF3] border border-[#BBF7D0] p-3.5 text-xs text-[#14532D] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>
+              Authorized by <strong className="font-semibold">{shipment.approval_record?.reviewer_name}</strong> under tariff{' '}
+              <strong className="font-mono">{shipment.approval_record?.selected_hs_code}</strong>.
+            </span>
           </div>
-          <span className="text-[10px] bg-emerald-200/80 text-emerald-900 font-mono font-bold px-2 py-0.5 rounded shrink-0">
-            WCO DATA MODEL 3.0
+          <span className="text-[11px] font-mono bg-white border border-[#BBF7D0] px-2 py-0.5 rounded shrink-0">
+            WCO Data Model 3.0
           </span>
         </div>
 
-        {/* Expandable Schema Explanation */}
         {showSchemaInfo && (
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 space-y-2 animate-in fade-in duration-150">
-            <h4 className="font-bold text-slate-900 uppercase text-[10px] tracking-wider">
-              WCO XML Data Elements Structure:
-            </h4>
+          <div className="p-4 bg-ledger-paper border border-ledger-rule text-xs space-y-2.5">
+            <div className="font-semibold text-port-ink">WCO XML element map</div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-[11px]">
-              <div className="p-2.5 bg-white rounded border border-slate-200">
-                <strong className="text-blue-700 block mb-0.5">&lt;DeclarationHeader&gt;</strong>
-                Declaration ID, Submitter Broker, Submission Timestamp, Entry Type (IM4).
+              <div className="p-3 bg-white border border-ledger-rule">
+                <strong className="text-port-cobalt block mb-1">&lt;DeclarationHeader&gt;</strong>
+                <span className="font-sans text-port-slate">Declaration ID, submitter broker, timestamp, and entry type (IM4).</span>
               </div>
-              <div className="p-2.5 bg-white rounded border border-slate-200">
-                <strong className="text-blue-700 block mb-0.5">&lt;TradeParties&gt;</strong>
-                Exporter (Shipper), Importer (Consignee), Carrier, Vessel Voyage.
+              <div className="p-3 bg-white border border-ledger-rule">
+                <strong className="text-port-cobalt block mb-1">&lt;TradeParties&gt;</strong>
+                <span className="font-sans text-port-slate">Exporter (shipper), importer (consignee), carrier, and voyage.</span>
               </div>
-              <div className="p-2.5 bg-white rounded border border-slate-200">
-                <strong className="text-blue-700 block mb-0.5">&lt;GovernmentAgencyGoodsItem&gt;</strong>
-                TariffClassificationCode, GrossMassMeasure (KGM), Valuation Amount (USD).
+              <div className="p-3 bg-white border border-ledger-rule">
+                <strong className="text-port-cobalt block mb-1">&lt;GovernmentAgencyGoodsItem&gt;</strong>
+                <span className="font-sans text-port-slate">TariffClassificationCode, GrossMassMeasure (KGM), and customs value.</span>
               </div>
             </div>
           </div>
         )}
 
-        {/* Syntax-Highlighted Code Container */}
         <div className="relative">
-          <div className="absolute right-3 top-3 z-10 text-[10px] font-mono text-slate-400 bg-slate-800 px-2 py-0.5 rounded">
-            XML 1.0 • UTF-8
+          <div className="flex items-center justify-between px-4 py-2 bg-[#162944] text-[#9FB0C7] text-[11px] font-mono border border-[#1E3250] border-b-0">
+            <span>customs_declaration_{shipment.shipment_id}.xml</span>
+            <span>XML 1.0 • UTF-8</span>
           </div>
-          <pre className="bg-slate-950 text-slate-200 p-5 rounded-2xl text-xs font-mono overflow-x-auto max-h-[500px] leading-relaxed border border-slate-800 select-all shadow-inner">
+          <pre className="bg-port-ink text-[#E2E8F0] p-5 text-xs font-mono overflow-x-auto max-h-[500px] leading-relaxed border border-[#1E3250] select-all">
             <code>{xmlContent}</code>
           </pre>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

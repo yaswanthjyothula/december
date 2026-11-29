@@ -12,17 +12,16 @@ import PDFViewerModal from './components/PDFViewerModal';
 import DashboardView from './views/DashboardView';
 import UploadView from './views/UploadView';
 
-import { 
-  getHealth, 
-  getShipments, 
-  getShipmentDetails, 
-  getAuditTrail, 
-  loadDemoPreset, 
-  submitApproval,
-  runWorkflow 
+import {
+  getHealth,
+  getShipments,
+  getShipmentDetails,
+  getAuditTrail,
+  loadDemoPreset,
+  submitApproval
 } from './api';
 
-import { AlertTriangle, CheckCircle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Eye } from 'lucide-react';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState('dashboard');
@@ -30,20 +29,18 @@ export default function App() {
   const [selectedShipmentId, setSelectedShipmentId] = useState(null);
   const [activeShipment, setActiveShipment] = useState(null);
   const [auditLogs, setAuditLogs] = useState([]);
-  const [previewDoc, setPreviewDoc] = useState(null); // { shipmentId, docType, title }
-  
+  const [previewDoc, setPreviewDoc] = useState(null);
+
   const [apiHealthy, setApiHealthy] = useState(false);
   const [loadingDemo, setLoadingDemo] = useState(false);
   const [isSubmittingApproval, setIsSubmittingApproval] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
-  // Show temporary toast message
   const showToast = (msg, type = 'success') => {
     setToastMessage({ msg, type });
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  // Check health and load shipments on startup
   useEffect(() => {
     const checkSystemHealth = async () => {
       try {
@@ -61,7 +58,6 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
-  // Fetch all shipments
   const fetchShipments = async () => {
     try {
       const data = await getShipments();
@@ -74,7 +70,6 @@ export default function App() {
     }
   };
 
-  // Load details whenever active shipment ID changes
   useEffect(() => {
     if (!selectedShipmentId) return;
 
@@ -92,7 +87,6 @@ export default function App() {
     loadActiveShipment();
   }, [selectedShipmentId]);
 
-  // Handle One-Click Demo Loaders (Demo A or Demo B)
   const handleLoadDemo = async (presetName) => {
     setLoadingDemo(true);
     try {
@@ -100,34 +94,35 @@ export default function App() {
       await fetchShipments();
       setSelectedShipmentId(res.shipment_id);
       setCurrentTab('analysis');
-      showToast(`Loaded ${presetName === 'DEMO_A_ERROR' ? 'Demo A (180kg Mismatch Planted)' : 'Demo B (Clean Shipment)'} successfully!`);
+      showToast(
+        presetName === 'DEMO_A_ERROR'
+          ? 'Loaded Demo A: 180 kg gross weight mismatch flagged.'
+          : 'Loaded Demo B: Clean aligned shipment ready for review.'
+      );
     } catch (err) {
-      showToast('Failed to load demo preset: ' + (err.response?.data?.detail || err.message), 'error');
+      showToast('Could not load demo preset: ' + (err.response?.data?.detail || err.message), 'error');
     } finally {
       setLoadingDemo(false);
     }
   };
 
-  // Handle New Shipment Upload
   const handleShipmentCreated = async (newShipmentId) => {
     await fetchShipments();
     setSelectedShipmentId(newShipmentId);
     setCurrentTab('analysis');
-    showToast(`Shipment ${newShipmentId} uploaded and audited successfully!`);
+    showToast(`Dossier ${newShipmentId} uploaded and audited.`);
   };
 
-  // Open PDF Document preview
   const handlePreviewDocument = (docType, title, shipmentId) => {
     const targetId = shipmentId || selectedShipmentId;
     if (!targetId) return;
     setPreviewDoc({
       shipmentId: targetId,
       docType,
-      title: title || `${docType.replace('_', ' ').toUpperCase()} Preview`
+      title: title || `${docType.replace('_', ' ')} preview`
     });
   };
 
-  // Handle Human Approval Submission
   const handleSubmitDecision = async (decisionData) => {
     if (!selectedShipmentId) return;
     setIsSubmittingApproval(true);
@@ -138,21 +133,29 @@ export default function App() {
       const logs = await getAuditTrail(selectedShipmentId);
       setAuditLogs(logs);
       await fetchShipments();
-      
-      showToast(`Shipment ${decisionData.decision} by ${decisionData.reviewer_name}!`);
+
+      showToast(`Recorded ${decisionData.decision.toLowerCase()} decision by ${decisionData.reviewer_name}.`);
       if (decisionData.decision === 'APPROVED') {
         setCurrentTab('declaration');
       }
     } catch (err) {
-      showToast('Error recording approval: ' + (err.response?.data?.detail || err.message), 'error');
+      showToast('Could not record decision: ' + (err.response?.data?.detail || err.message), 'error');
     } finally {
       setIsSubmittingApproval(false);
     }
   };
 
+  const isDossierTab = currentTab !== 'dashboard' && currentTab !== 'upload';
+  const approvalStatus =
+    activeShipment?.approval_record?.status ||
+    (activeShipment?.status === 'APPROVED'
+      ? 'APPROVED'
+      : activeShipment?.status === 'REJECTED'
+      ? 'REJECTED'
+      : 'PENDING');
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      {/* Top Navbar */}
+    <div className="min-h-screen bg-ledger-paper flex flex-col font-sans text-port-ink">
       <Navbar
         currentTab={currentTab}
         setCurrentTab={setCurrentTab}
@@ -164,19 +167,24 @@ export default function App() {
         apiHealthy={apiHealthy}
       />
 
-      {/* Toast Notification */}
       {toastMessage && (
-        <div className={`fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg border text-xs font-bold transition-all ${
-          toastMessage.type === 'error' 
-            ? 'bg-rose-600 text-white border-rose-700' 
-            : 'bg-slate-900 text-white border-slate-800'
-        }`}>
-          {toastMessage.type === 'error' ? <AlertTriangle className="w-4 h-4 text-rose-300" /> : <CheckCircle className="w-4 h-4 text-emerald-400" />}
+        <div
+          role="status"
+          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded border text-xs font-medium shadow-sm ${
+            toastMessage.type === 'error'
+              ? 'bg-[#881337] text-white border-[#68102A]'
+              : 'bg-port-ink text-white border-[#1E3250]'
+          }`}
+        >
+          {toastMessage.type === 'error' ? (
+            <AlertTriangle className="w-4 h-4 text-[#FDA4AF] shrink-0" />
+          ) : (
+            <CheckCircle className="w-4 h-4 text-[#86EFAC] shrink-0" />
+          )}
           <span>{toastMessage.msg}</span>
         </div>
       )}
 
-      {/* PDF Document Preview Modal */}
       {previewDoc && (
         <PDFViewerModal
           shipmentId={previewDoc.shipmentId}
@@ -186,9 +194,70 @@ export default function App() {
         />
       )}
 
-      {/* Main Content Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* PAGE 1: DASHBOARD */}
+      <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {isDossierTab && activeShipment && (
+          <div className="mb-5 bg-ledger-sheet border border-ledger-rule px-5 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs">
+              <div>
+                <span className="text-port-muted mr-2">Dossier</span>
+                <span className="font-mono font-semibold text-port-ink">{activeShipment.shipment_id}</span>
+              </div>
+              <div className="hidden sm:block h-3.5 w-px bg-ledger-rule" />
+              <div className="truncate max-w-md">
+                <span className="text-port-muted mr-2">Goods</span>
+                <span className="font-medium text-port-ink">
+                  {activeShipment.product_description ||
+                    activeShipment.extracted_data?.commercial_invoice?.line_items?.[0]?.description ||
+                    'Electronic control unit'}
+                </span>
+              </div>
+              <div className="hidden sm:block h-3.5 w-px bg-ledger-rule" />
+              <div>
+                <span className="text-port-muted mr-2">Sign-off</span>
+                <span
+                  className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                    approvalStatus === 'APPROVED'
+                      ? 'bg-[#ECFDF3] text-[#14532D] border-[#BBF7D0]'
+                      : approvalStatus === 'REJECTED'
+                      ? 'bg-[#FFF1F2] text-[#881337] border-[#FECDD3]'
+                      : 'bg-[#FFFBEB] text-[#78350F] border-[#FDE68A]'
+                  }`}
+                >
+                  {approvalStatus === 'APPROVED' ? 'Approved' : approvalStatus === 'REJECTED' ? 'Rejected' : 'Pending review'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {['invoice', 'packing_list', 'bill_of_lading'].map((docKey) => {
+                const label =
+                  docKey === 'invoice'
+                    ? 'Invoice PDF'
+                    : docKey === 'packing_list'
+                    ? 'Packing list PDF'
+                    : 'Bill of Lading PDF';
+                const title =
+                  docKey === 'invoice'
+                    ? 'Commercial Invoice'
+                    : docKey === 'packing_list'
+                    ? 'Packing List'
+                    : 'Bill of Lading';
+                return (
+                  <button
+                    key={docKey}
+                    type="button"
+                    onClick={() => handlePreviewDocument(docKey, title, activeShipment.shipment_id)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-port-ink bg-ledger-paper hover:bg-ledger-well border border-ledger-rule rounded transition-colors"
+                  >
+                    <Eye className="w-3 h-3 text-port-slate" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {currentTab === 'dashboard' && (
           <DashboardView
             shipments={shipments}
@@ -202,7 +271,6 @@ export default function App() {
           />
         )}
 
-        {/* PAGE 2: UPLOAD */}
         {currentTab === 'upload' && (
           <UploadView
             onShipmentCreated={handleShipmentCreated}
@@ -212,105 +280,85 @@ export default function App() {
           />
         )}
 
-        {/* PAGE 3: DOCUMENT ANALYSIS */}
         {currentTab === 'analysis' && (
-          <div className="space-y-6">
-            <WorkflowVisualizer shipment={activeShipment} onTriggerAction={(tab) => setCurrentTab(tab)} />
-            <DiscrepancyMatrix 
-              shipment={activeShipment} 
+          <div className="space-y-5">
+            <DiscrepancyMatrix
+              shipment={activeShipment}
               onNavigate={(tab) => setCurrentTab(tab)}
               onPreviewDocument={handlePreviewDocument}
             />
-            
+
             {activeShipment?.audit_report?.items && activeShipment.audit_report.items.length > 0 && (
-              <div className="space-y-3">
+              <section className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Detected Discrepancies & Regulatory Risk Explanations ({activeShipment.audit_report.items.length})
+                  <h3 className="text-sm font-semibold text-port-ink">
+                    Flagged discrepancies ({activeShipment.audit_report.items.length})
                   </h3>
                   <button
+                    type="button"
                     onClick={() => setCurrentTab('approval')}
-                    className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                    className="text-xs font-semibold text-port-cobalt hover:text-port-cobaltHover"
                   >
-                    Resolve in Approval Center →
+                    Resolve in Broker Sign-Off
                   </button>
                 </div>
-                <div className="grid grid-cols-1 gap-3">
+                <div className="space-y-3">
                   {activeShipment.audit_report.items.map((disc) => (
-                    <DiscrepancyExplainCard 
-                      key={disc.id} 
-                      discrepancy={disc} 
-                      onNavigate={(tab) => setCurrentTab(tab)} 
+                    <DiscrepancyExplainCard
+                      key={disc.id}
+                      discrepancy={disc}
+                      onNavigate={(tab) => setCurrentTab(tab)}
                     />
                   ))}
                 </div>
-              </div>
+              </section>
             )}
-          </div>
-        )}
 
-        {/* PAGE 4: HS CLASSIFICATION */}
-        {currentTab === 'hs' && (
-          <div className="space-y-6">
-            <HSClassificationCard 
-              hsResult={activeShipment?.hs_result} 
-              onNavigate={(tab) => setCurrentTab(tab)}
-            />
-          </div>
-        )}
-
-        {/* PAGE 5: SANCTIONS SCREENING */}
-        {currentTab === 'sanctions' && (
-          <div className="space-y-6">
-            <SanctionsCard 
-              sanctionsResult={activeShipment?.sanctions_result} 
-              onNavigate={(tab) => setCurrentTab(tab)} 
-            />
-          </div>
-        )}
-
-        {/* PAGE 6: AGENT WORKFLOW */}
-        {currentTab === 'workflow' && (
-          <div className="space-y-6">
             <WorkflowVisualizer shipment={activeShipment} onTriggerAction={(tab) => setCurrentTab(tab)} />
           </div>
         )}
 
-        {/* PAGE 7: APPROVAL CENTER */}
+        {currentTab === 'hs' && (
+          <HSClassificationCard
+            hsResult={activeShipment?.hs_result}
+            onNavigate={(tab) => setCurrentTab(tab)}
+          />
+        )}
+
+        {currentTab === 'sanctions' && (
+          <SanctionsCard
+            sanctionsResult={activeShipment?.sanctions_result}
+            onNavigate={(tab) => setCurrentTab(tab)}
+          />
+        )}
+
+        {currentTab === 'workflow' && (
+          <WorkflowVisualizer shipment={activeShipment} onTriggerAction={(tab) => setCurrentTab(tab)} />
+        )}
+
         {currentTab === 'approval' && (
-          <div className="space-y-6">
-            <ApprovalModal
-              shipment={activeShipment}
-              onSubmitDecision={handleSubmitDecision}
-              isSubmitting={isSubmittingApproval}
-              onNavigate={(tab) => setCurrentTab(tab)}
-            />
-          </div>
+          <ApprovalModal
+            shipment={activeShipment}
+            onSubmitDecision={handleSubmitDecision}
+            isSubmitting={isSubmittingApproval}
+            onNavigate={(tab) => setCurrentTab(tab)}
+          />
         )}
 
-        {/* PAGE 8: DECLARATION */}
         {currentTab === 'declaration' && (
-          <div className="space-y-6">
-            <XMLDeclarationModal 
-              shipment={activeShipment} 
-              onNavigate={(tab) => setCurrentTab(tab)}
-            />
-          </div>
+          <XMLDeclarationModal
+            shipment={activeShipment}
+            onNavigate={(tab) => setCurrentTab(tab)}
+          />
         )}
 
-        {/* PAGE 9: AUDIT TRAIL */}
-        {currentTab === 'audit' && (
-          <div className="space-y-6">
-            <AuditTimeline auditLogs={auditLogs} />
-          </div>
-        )}
+        {currentTab === 'audit' && <AuditTimeline auditLogs={auditLogs} />}
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>AI-Powered Trade Compliance & Customs Agent • Built with Google Gemini & LangGraph</span>
-          <span className="font-mono text-slate-400">WCO Data Model v3.0 Compatible • Demonstration System</span>
+      <footer className="bg-ledger-sheet border-t border-ledger-rule py-4 text-xs text-port-muted">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>Customs Compliance Workbench — Gemini document extraction and deterministic reconciliation</span>
+          <span className="font-mono text-[11px]">WCO Data Model v3.0</span>
         </div>
       </footer>
     </div>

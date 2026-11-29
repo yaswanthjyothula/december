@@ -360,3 +360,91 @@ def test_api_endpoints():
     r_detail = client.get(f"/shipments/{r_demo.json()['shipment_id']}")
     assert r_detail.status_code == 200
     assert r_detail.json()["shipment_id"] == "shp_demo_a_error"
+
+
+# ==========================================
+# 15. Supabase Persistence Adapter Test (Mocked PostgREST)
+# ==========================================
+def test_supabase_database_adapter_mocked(monkeypatch):
+    import backend.app.database as db
+
+    store = {"shipments": {}, "audit_logs": []}
+
+    class FakeResp:
+        def __init__(self, payload):
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    def fake_request(method, table, *, params=None, json_body=None, prefer=None):
+        if table == "shipments":
+            if method == "PATCH":
+                sid = params["shipment_id"].removeprefix("eq.")
+                if sid in store["shipments"]:
+                    store["shipments"][sid].update(json_body)
+                    return FakeResp([store["shipments"][sid]])
+                return FakeResp([])
+            if method == "POST":
+                sid = json_body["shipment_id"]
+                store["shipments"][sid] = dict(json_body)
+                return FakeResp([])
+            if method == "GET":
+                if params and "shipment_id" in params:
+                    sid = params["shipment_id"].removeprefix("eq.")
+                    row = store["shipments"].get(sid)
+                    return FakeResp([row] if row else [])
+                return FakeResp(list(store["shipments"].values()))
+            if method == "DELETE":
+                sid = params["shipment_id"].removeprefix("eq.")
+                removed = store["shipments"].pop(sid, None)
+                store["audit_logs"] = [l for l in store["audit_logs"] if l["shipment_id"] != sid]
+                return FakeResp([removed] if removed else [])
+        elif table == "audit_logs":
+            if method == "POST":
+                store["audit_logs"].append(dict(json_body))
+                return FakeResp([])
+            if method == "GET":
+                sid = params["shipment_id"].removeprefix("eq.")
+                return FakeResp([l for l in store["audit_logs"] if l["shipment_id"] == sid])
+        raise AssertionError(f"Unexpected call: {method} {table}")
+
+    monkeypatch.setattr(db, "is_supabase_active", lambda: True)
+    monkeypatch.setattr(db, "_supabase_request", fake_request)
+
+    assert db.get_storage_backend() == "supabase"
+
+    db.save_shipment({
+        "shipment_id": "shp_sb_1",
+        "status": "INGESTED",
+        "files": {"invoice": "inv.pdf"},
+    })
+    db.save_shipment({
+        "shipment_id": "shp_sb_1",
+        "customs_xml": "<xml/>",
+    })
+    loaded = db.get_shipment("shp_sb_1")
+    assert loaded["files"] == {"invoice": "inv.pdf"}
+    assert loaded["customs_xml"] == "<xml/>"
+    assert loaded["status"] == "INGESTED"
+
+    db.add_audit_log({
+        "id": "log_1",
+        "shipment_id": "shp_sb_1",
+        "timestamp": "2026-11-29T14:00:00Z",
+        "action": "CREATED",
+        "agent": "System",
+        "description": "Created test shipment",
+        "metadata": {"source": "unit_test"},
+    })
+    logs = db.get_audit_logs("shp_sb_1")
+    assert len(logs) == 1
+    assert logs[0]["metadata"] == {"source": "unit_test"}
+
+    summaries = db.list_shipments()
+    assert len(summaries) == 1
+    assert summaries[0]["has_xml"] is True
+
+    assert db.delete_shipment("shp_sb_1") is True
+    assert db.get_shipment("shp_sb_1") is None
+    assert db.get_audit_logs("shp_sb_1") == []
