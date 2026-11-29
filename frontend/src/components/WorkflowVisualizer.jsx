@@ -118,31 +118,31 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
     switch (status) {
       case 'Completed':
         return (
-          <span className="inline-flex items-center gap-1 text-[#14532D] text-[11px] font-medium">
-            <CheckCircle2 className="w-3 h-3" /> Completed
+          <span className="inline-flex items-center gap-1 bg-kz-green-100 text-kz-green-700 px-2 py-0.5 rounded-full text-[11px] font-semibold">
+            <CheckCircle2 className="w-3 h-3 text-kz-green-500" /> Completed
           </span>
         );
       case 'Processing':
         return (
-          <span className="inline-flex items-center gap-1 text-port-cobalt text-[11px] font-medium">
-            <Clock className="w-3 h-3" /> In progress
+          <span className="inline-flex items-center gap-1 bg-kz-purple-100 text-kz-primary-hover px-2 py-0.5 rounded-full text-[11px] font-semibold">
+            <Clock className="w-3 h-3 text-kz-primary" /> In progress
           </span>
         );
       case 'Needs Review':
         return (
-          <span className="inline-flex items-center gap-1 text-[#78350F] text-[11px] font-semibold">
-            <AlertCircle className="w-3 h-3" /> Review needed
+          <span className="inline-flex items-center gap-1 bg-kz-yellow-100 text-kz-yellow-700 px-2 py-0.5 rounded-full text-[11px] font-semibold">
+            <AlertCircle className="w-3 h-3 text-kz-yellow-600" /> Review needed
           </span>
         );
       case 'Failed':
         return (
-          <span className="inline-flex items-center gap-1 text-[#881337] text-[11px] font-semibold">
-            <AlertCircle className="w-3 h-3" /> Rejected
+          <span className="inline-flex items-center gap-1 bg-kz-red-100 text-kz-red-700 px-2 py-0.5 rounded-full text-[11px] font-semibold">
+            <AlertCircle className="w-3 h-3 text-kz-red-500" /> Rejected
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 text-port-muted text-[11px]">
+          <span className="inline-flex items-center gap-1 bg-kz-surface-tertiary text-kz-text-secondary px-2 py-0.5 rounded-full text-[11px] font-medium">
             <Clock className="w-3 h-3" /> Pending
           </span>
         );
@@ -150,62 +150,81 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
   };
 
   return (
-    <section className="bg-ledger-sheet border border-ledger-rule">
-      <div className="px-6 py-4 border-b border-ledger-rule flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <section className="bg-kz-surface-primary border-2 border-kz-border-default rounded-md overflow-hidden">
+      <div className="p-6 border-b border-kz-border-default flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-port-ink">LangGraph verification sequence</h2>
-          <p className="text-xs text-port-slate mt-0.5">
+          <h2 className="text-[22px] leading-[30px] font-semibold text-kz-text-primary">
+            LangGraph verification sequence
+          </h2>
+          <p className="text-[14px] text-kz-text-secondary mt-0.5">
             Ordered state progression from document extraction through mandatory broker sign-off. Select any step to inspect.
           </p>
         </div>
-        <div className="text-xs">
-          <span className="text-port-muted mr-2">State</span>
-          <span className="font-mono font-semibold text-port-ink bg-ledger-paper border border-ledger-rule px-2.5 py-1 rounded">
+        <div className="text-[13px] flex items-center gap-2">
+          <span className="text-kz-text-secondary font-semibold">State</span>
+          <span className="font-mono font-semibold text-kz-primary-hover bg-kz-purple-100 px-3 py-1 rounded-full">
             {shipment?.status || 'IDLE'}
           </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-7 divide-y md:divide-y-0 md:divide-x divide-ledger-rule">
+      <div className="p-6 grid grid-cols-1 md:grid-cols-7 gap-3">
         {nodes.map((node, index) => {
           const Icon = node.icon;
           const isCurrent = node.status === 'Processing' || node.status === 'Needs Review';
+          const isComplete = node.status === 'Completed';
+          const isFailed = node.status === 'Failed';
+
           return (
             <button
               key={node.id}
               type="button"
               onClick={() => onTriggerAction && onTriggerAction(node.tab)}
-              className={`p-4 flex flex-col justify-between text-left transition-colors hover:bg-ledger-paper ${
+              className={`p-4 border-2 rounded-md flex flex-col justify-between text-left transition-colors ${
                 isCurrent
-                  ? 'bg-[#FFFBEB]/60'
-                  : node.status === 'Failed'
-                  ? 'bg-[#FFF1F2]/60'
-                  : 'bg-ledger-sheet'
+                  ? 'border-kz-primary bg-kz-purple-100/50'
+                  : isComplete
+                  ? 'border-kz-green-500 bg-kz-green-100/30 hover:border-kz-primary'
+                  : isFailed
+                  ? 'border-kz-red-500 bg-kz-red-100/50'
+                  : 'border-kz-border-default bg-kz-surface-primary hover:border-kz-gray-400'
               }`}
               title={`Inspect ${node.name}`}
             >
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-mono text-port-muted tabular-nums">0{index + 1}</span>
+                <div className="flex items-center justify-between mb-2.5">
+                  <span
+                    className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-semibold tabular-nums ${
+                      isComplete
+                        ? 'bg-kz-green-500 text-white'
+                        : isCurrent
+                        ? 'bg-kz-primary text-white'
+                        : isFailed
+                        ? 'bg-kz-red-500 text-white'
+                        : 'border-2 border-kz-border-default text-kz-text-secondary'
+                    }`}
+                  >
+                    {index + 1}
+                  </span>
                   <Icon
                     className={`w-4 h-4 ${
-                      node.status === 'Completed'
-                        ? 'text-[#14532D]'
-                        : node.status === 'Needs Review'
-                        ? 'text-[#B45309]'
-                        : node.status === 'Failed'
-                        ? 'text-[#881337]'
-                        : 'text-port-muted'
+                      isComplete
+                        ? 'text-kz-green-500'
+                        : isCurrent
+                        ? 'text-kz-primary'
+                        : isFailed
+                        ? 'text-kz-red-500'
+                        : 'text-kz-text-secondary'
                     }`}
                   />
                 </div>
-                <h3 className="text-xs font-semibold text-port-ink leading-snug">{node.name}</h3>
-                <p className="text-[11px] text-port-slate mt-1 leading-relaxed">{node.description}</p>
+                <h3 className="text-[14px] font-semibold text-kz-text-primary leading-5">{node.name}</h3>
+                <p className="text-[12px] text-kz-text-secondary mt-1 leading-[18px]">{node.description}</p>
               </div>
 
-              <div className="mt-4 pt-2.5 border-t border-ledger-rule w-full">
-                <div className="mb-1">{getStatusBadge(node.status)}</div>
-                <div className="text-[11px] text-port-slate truncate" title={node.detail}>
+              <div className="mt-4 pt-3 border-t border-kz-border-default w-full">
+                <div className="mb-1.5">{getStatusBadge(node.status)}</div>
+                <div className="text-[12px] text-kz-text-primary truncate" title={node.detail}>
                   {node.detail}
                 </div>
               </div>
@@ -215,12 +234,12 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
       </div>
 
       {shipment?.status === 'AWAITING_APPROVAL' && (
-        <div className="px-6 py-3.5 bg-[#FFFBEB] border-t border-[#FDE68A] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="mx-6 mb-6 p-4 bg-kz-yellow-100 border-2 border-kz-yellow-500 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <UserCheck className="w-4 h-4 text-[#78350F] shrink-0 mt-0.5" />
-            <div className="text-xs">
-              <span className="font-semibold text-[#78350F]">Paused at human approval gate. </span>
-              <span className="text-port-slate">
+            <UserCheck className="w-5 h-5 text-kz-yellow-700 shrink-0 mt-0.5" />
+            <div className="text-[14px]">
+              <strong className="text-kz-yellow-700">Paused at human approval gate. </strong>
+              <span className="text-kz-text-primary">
                 Customs XML generation stays locked until a licensed broker approves or rejects this dossier.
               </span>
             </div>
@@ -228,7 +247,7 @@ export default function WorkflowVisualizer({ shipment, onTriggerAction }) {
           <button
             type="button"
             onClick={() => onTriggerAction && onTriggerAction('approval')}
-            className="bg-port-ink hover:bg-port-cobalt text-white font-semibold text-xs px-4 py-2 rounded transition-colors shrink-0"
+            className="min-h-[40px] bg-kz-primary hover:bg-kz-primary-hover text-white font-medium text-[14px] px-5 py-2 rounded-md transition-colors shrink-0"
           >
             Open Broker Sign-Off
           </button>

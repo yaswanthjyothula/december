@@ -2,14 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --kz-color-primary: #844587;
+  --kz-color-primary-hover: #5f3361;
+  --kz-color-primary-active: #4a234d;
+
+  --kz-color-success: #3f9a86;
+  --kz-color-success-light: #e8f8f4;
+  --kz-color-warning: #ffb600;
+  --kz-color-warning-light: #fff9e4;
+  --kz-color-danger: #c93b55;
+  --kz-color-danger-light: #fdeaee;
+  --kz-color-info: #0168b3;
+  --kz-color-info-light: #e6f6ff;
+
+  --kz-surface-primary: #ffffff;
+  --kz-surface-secondary: #f9f9f9;
+  --kz-surface-tertiary: #f4f4f5;
+
+  --kz-text-primary: #524e56;
+  --kz-text-secondary: #878792;
+  --kz-text-inverse: #ffffff;
+
+  --kz-border-default: #e1e2ea;
+  --kz-border-focus: #0168b3;
+}
+
 @layer base {
   html {
     color-scheme: light;
   }
 
   body {
-    @apply bg-ledger-paper text-port-ink font-sans antialiased;
-    font-feature-settings: "cv02", "cv03", "cv04";
+    @apply bg-kz-surface-secondary text-kz-text-primary font-sans antialiased;
   }
 
   button:focus-visible,
@@ -17,7 +42,7 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #174EA6;
+    outline: 2px solid var(--kz-border-focus);
     outline-offset: 2px;
   }
 }
@@ -26,20 +51,19 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Scrollbars aligned to archival ledger stock */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #ECEEF2;
+  background: #f4f4f5;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C2C8D4;
-  border-radius: 2px;
+  background: #cdcdd0;
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9AA3B5;
+  background: #878792;
 }
 
 @media (prefers-reduced-motion: reduce) {

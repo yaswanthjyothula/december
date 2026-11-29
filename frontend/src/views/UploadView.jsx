@@ -112,24 +112,24 @@ export default function UploadView({
   const filesCount = [invoiceFile, packingListFile, billOfLadingFile].filter(Boolean).length;
 
   return (
-    <div className="space-y-5 max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="bg-ledger-sheet border border-ledger-rule px-6 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-6 max-w-[1024px] mx-auto">
+      {/* Header Card */}
+      <div className="bg-kz-surface-primary border-2 border-kz-border-default rounded-md p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="max-w-[68ch]">
-          <h1 className="text-xl font-semibold text-port-ink">Ingest shipping dossier</h1>
-          <p className="text-xs text-port-slate mt-1 leading-relaxed">
+          <h1 className="text-[28px] leading-[36px] font-medium text-kz-text-primary">Ingest shipping dossier</h1>
+          <p className="text-[14px] leading-[18px] text-kz-text-secondary mt-1.5">
             Attach the Commercial Invoice, Packing List, and Bill of Lading to run automated extraction, mathematical triangulation, and sanctions screening.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
           {filesCount > 0 && (
             <button
               type="button"
               onClick={handleClearAll}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded border border-ledger-rule bg-ledger-paper hover:bg-ledger-well text-port-ink transition-colors"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 text-[14px] font-medium rounded-md border-2 border-kz-border-default bg-kz-surface-primary hover:border-kz-primary hover:text-kz-primary text-kz-text-primary transition-colors"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-4 h-4" />
               <span>Clear files</span>
             </button>
           )}
@@ -138,69 +138,70 @@ export default function UploadView({
             type="button"
             onClick={() => onLoadDemo('DEMO_A_ERROR')}
             disabled={loadingDemo}
-            className="px-3 py-1.5 text-xs font-medium rounded border border-[#FDE68A] bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#78350F] transition-colors disabled:opacity-50"
+            className="min-h-[44px] px-4 py-2 text-[14px] font-medium rounded-md border-2 border-kz-border-default bg-kz-surface-primary hover:border-kz-primary hover:text-kz-primary text-kz-text-primary transition-colors disabled:opacity-50"
           >
-            Load Demo A (Mismatch)
+            Demo A (Mismatch)
           </button>
 
           <button
             type="button"
             onClick={() => onLoadDemo('DEMO_B_CLEAN')}
             disabled={loadingDemo}
-            className="px-3 py-1.5 text-xs font-medium rounded border border-[#BBF7D0] bg-[#ECFDF3] hover:bg-[#DCFCE7] text-[#14532D] transition-colors disabled:opacity-50"
+            className="min-h-[44px] px-4 py-2 text-[14px] font-medium rounded-md border-2 border-kz-border-default bg-kz-surface-primary hover:border-kz-primary hover:text-kz-primary text-kz-text-primary transition-colors disabled:opacity-50"
           >
-            Load Demo B (Clean)
+            Demo B (Clean)
           </button>
         </div>
       </div>
 
+      {/* Kaizen Error Notification */}
       {error && (
-        <div role="alert" className="p-4 bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#881337] flex items-center gap-2.5">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+        <div role="alert" className="p-4 min-h-[48px] bg-kz-red-100 border-2 border-kz-red-500 rounded-md text-[14px] text-kz-red-700 flex items-center gap-3">
+          <AlertCircle className="w-5 h-5 text-kz-red-500 shrink-0" />
+          <span className="font-medium">{error}</span>
         </div>
       )}
 
-      {/* 3 Document Slots */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      {/* 3 Kaizen Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {uploadCards.map((card) => (
           <div
             key={card.id}
-            className={`bg-ledger-sheet border p-5 flex flex-col justify-between transition-colors ${
-              card.file ? 'border-[#166534]' : 'border-ledger-rule'
+            className={`bg-kz-surface-primary border-2 rounded-md p-6 flex flex-col justify-between transition-colors ${
+              card.file ? 'border-kz-green-500' : 'border-kz-border-default'
             }`}
           >
             <div>
-              <div className="flex items-center justify-between gap-2 mb-2.5">
-                <span className="text-[11px] font-medium text-port-muted">PDF document</span>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="text-[12px] font-semibold text-kz-text-secondary">PDF document</span>
                 {card.file ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#14532D] bg-[#ECFDF3] border border-[#BBF7D0] px-2 py-0.5 rounded">
-                    <CheckCircle className="w-3 h-3" /> Attached
+                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-white bg-kz-green-500 px-2.5 py-0.5 rounded-full">
+                    <CheckCircle className="w-3.5 h-3.5" /> Attached
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => handleLoadSample(card.id, card.setFile)}
-                    className="text-[11px] font-medium text-port-cobalt hover:text-port-cobaltHover bg-ledger-paper hover:bg-ledger-well border border-ledger-rule px-2 py-0.5 rounded inline-flex items-center gap-1 transition-colors"
+                    className="text-[12px] font-semibold text-kz-primary hover:text-kz-primary-hover bg-kz-purple-100 px-2.5 py-1 rounded-md inline-flex items-center gap-1 transition-colors"
                   >
-                    <Plus className="w-3 h-3" /> Use sample
+                    <Plus className="w-3.5 h-3.5" /> Use sample
                   </button>
                 )}
               </div>
-              <h2 className="text-sm font-semibold text-port-ink">{card.title}</h2>
-              <p className="text-xs text-port-slate mt-1 leading-relaxed">{card.description}</p>
+              <h2 className="text-[18px] leading-6 font-semibold text-kz-text-primary">{card.title}</h2>
+              <p className="text-[14px] leading-[18px] text-kz-text-secondary mt-1.5">{card.description}</p>
             </div>
 
-            <div className="mt-5">
+            <div className="mt-6">
               {card.file ? (
-                <div className="p-3 bg-ledger-paper border border-ledger-rule flex items-center justify-between gap-2">
+                <div className="p-3 bg-kz-surface-secondary rounded-md border-2 border-kz-border-default flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <FileText className="w-4 h-4 text-port-cobalt shrink-0" />
+                    <FileText className="w-4 h-4 text-kz-primary shrink-0" />
                     <div className="min-w-0">
-                      <span className="text-xs font-mono font-medium text-port-ink truncate block">
+                      <span className="text-[13px] font-mono font-medium text-kz-text-primary truncate block">
                         {card.file.name}
                       </span>
-                      <span className="text-[11px] text-port-muted font-mono tabular-nums">
+                      <span className="text-[12px] text-kz-text-secondary font-mono tabular-nums">
                         {(card.file.size / 1024).toFixed(1)} KB
                       </span>
                     </div>
@@ -208,17 +209,17 @@ export default function UploadView({
                   <button
                     type="button"
                     onClick={() => card.setFile(null)}
-                    className="text-port-muted hover:text-[#881337] p-1.5 rounded hover:bg-[#FFF1F2] transition-colors shrink-0"
+                    className="text-kz-text-secondary hover:text-kz-red-600 p-2 rounded-md hover:bg-kz-red-100 transition-colors shrink-0"
                     aria-label={`Remove ${card.title}`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               ) : (
-                <label className="border border-dashed border-[#B6BDCB] hover:border-port-cobalt hover:bg-ledger-paper/60 p-6 flex flex-col items-center justify-center cursor-pointer transition-colors text-center group">
-                  <UploadCloud className="w-6 h-6 text-port-muted group-hover:text-port-cobalt mb-2 transition-colors" />
-                  <span className="text-xs font-medium text-port-ink">Select PDF file</span>
-                  <span className="text-[11px] text-port-muted mt-0.5">Maximum size 25 MB</span>
+                <label className="border-2 border-dashed border-kz-border-default hover:border-kz-primary hover:bg-kz-purple-100/40 rounded-md p-6 flex flex-col items-center justify-center cursor-pointer transition-colors text-center group min-h-[128px]">
+                  <UploadCloud className="w-7 h-7 text-kz-text-secondary group-hover:text-kz-primary mb-2 transition-colors" />
+                  <span className="text-[14px] font-semibold text-kz-text-primary">Select PDF file</span>
+                  <span className="text-[12px] text-kz-text-secondary mt-0.5">Maximum size 25 MB</span>
                   <input
                     type="file"
                     accept=".pdf"
@@ -232,12 +233,12 @@ export default function UploadView({
         ))}
       </div>
 
-      {/* Action Ribbon */}
-      <div className="bg-ledger-sheet border border-ledger-rule p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+      {/* Kaizen Well Action Ribbon */}
+      <div className="bg-kz-surface-secondary border-2 border-kz-border-default rounded-md p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-start gap-3 max-w-[68ch]">
-          <ShieldCheck className="w-5 h-5 text-port-cobalt shrink-0 mt-0.5" />
-          <p className="text-xs text-port-slate leading-relaxed">
-            Running verification extracts trade fields, checks numerical tolerances across documents, classifies HS tariffs under WCO GRI rules, and pauses for licensed broker sign-off.
+          <ShieldCheck className="w-5 h-5 text-kz-primary shrink-0 mt-0.5" />
+          <p className="text-[14px] leading-5 text-kz-text-primary">
+            Verification extracts trade fields, checks numerical tolerances across documents, classifies HS tariffs under WCO GRI rules, and pauses for licensed broker sign-off.
           </p>
         </div>
 
@@ -245,17 +246,17 @@ export default function UploadView({
           type="button"
           onClick={handleUploadAndAnalyze}
           disabled={uploading || filesCount === 0}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-port-cobalt hover:bg-port-cobaltHover text-white font-semibold text-xs px-5 py-3 rounded transition-colors disabled:opacity-50 whitespace-nowrap"
+          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-kz-primary hover:bg-kz-primary-hover active:bg-kz-primary-active disabled:bg-kz-gray-300 disabled:text-kz-gray-500 text-white font-medium text-[16px] px-6 py-3 rounded-md transition-colors whitespace-nowrap"
         >
           {uploading ? (
             <>
-              <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               <span>Auditing {filesCount} document{filesCount === 1 ? '' : 's'}...</span>
             </>
           ) : (
             <>
-              <Play className="w-3.5 h-3.5 fill-white" />
-              <span>Verify dossier ({filesCount}/3 attached)</span>
+              <Play className="w-4 h-4 fill-white" />
+              <span>Verify dossier ({filesCount}/3)</span>
             </>
           )}
         </button>

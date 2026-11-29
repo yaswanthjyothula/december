@@ -6,26 +6,26 @@ export default function DiscrepancyExplainCard({ discrepancy, onNavigate }) {
     switch (severity) {
       case 'HIGH':
         return {
-          container: 'bg-[#FFF1F2] border-[#FECDD3]',
-          badge: 'bg-[#881337] text-white',
+          container: 'bg-kz-red-100 border-kz-red-500',
+          badge: 'bg-kz-red-500 text-white',
           icon: AlertTriangle,
-          iconColor: 'text-[#881337]',
+          iconColor: 'text-kz-red-600',
           label: 'High severity'
         };
       case 'MEDIUM':
         return {
-          container: 'bg-[#FFFBEB] border-[#FDE68A]',
-          badge: 'bg-[#B45309] text-white',
+          container: 'bg-kz-yellow-100 border-kz-yellow-500',
+          badge: 'bg-kz-yellow-500 text-kz-gray-600',
           icon: AlertCircle,
-          iconColor: 'text-[#B45309]',
+          iconColor: 'text-kz-yellow-700',
           label: 'Medium severity'
         };
       default:
         return {
-          container: 'bg-ledger-paper border-ledger-rule',
-          badge: 'bg-port-ink text-white',
+          container: 'bg-kz-blue-100 border-kz-blue-500',
+          badge: 'bg-kz-blue-500 text-white',
           icon: Info,
-          iconColor: 'text-port-cobalt',
+          iconColor: 'text-kz-blue-500',
           label: 'Notice'
         };
     }
@@ -35,56 +35,58 @@ export default function DiscrepancyExplainCard({ discrepancy, onNavigate }) {
   const Icon = style.icon;
 
   return (
-    <div className={`border p-5 ${style.container}`}>
+    <div className={`border-2 rounded-md p-6 ${style.container}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5">
-          <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${style.iconColor}`} />
+        <div className="flex items-start gap-3">
+          <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${style.iconColor}`} />
           <div>
-            <h4 className="text-sm font-semibold text-port-ink">{discrepancy.field_name} discrepancy</h4>
-            <p className="text-xs text-port-slate mt-0.5">
+            <h3 className="text-[18px] leading-6 font-semibold text-kz-text-primary">
+              {discrepancy.field_name} discrepancy
+            </h3>
+            <p className="text-[13px] text-kz-text-secondary mt-0.5">
               Compared across {discrepancy.source_documents.join(' and ')}
             </p>
           </div>
         </div>
 
-        <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded ${style.badge}`}>
+        <span className={`text-[12px] font-semibold px-3 py-0.5 rounded-full ${style.badge}`}>
           {style.label}
         </span>
       </div>
 
       {/* Document Values Comparison */}
-      <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 bg-ledger-sheet border border-ledger-rule divide-y sm:divide-y-0 sm:divide-x divide-ledger-rule text-xs">
+      <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 bg-kz-surface-primary border-2 border-kz-border-default rounded-md divide-y sm:divide-y-0 sm:divide-x divide-kz-border-default">
         <div className="p-3">
-          <span className="text-[11px] text-port-muted block">Commercial Invoice</span>
-          <span className="font-mono font-semibold text-port-ink tabular-nums mt-0.5 block">
+          <span className="text-[12px] font-semibold text-kz-text-secondary block">Commercial Invoice</span>
+          <span className="font-mono text-[14px] font-semibold text-kz-text-primary tabular-nums mt-0.5 block">
             {discrepancy.invoice_value || 'Not stated'}
           </span>
         </div>
         <div className="p-3">
-          <span className="text-[11px] text-port-muted block">Packing List</span>
-          <span className="font-mono font-semibold text-port-ink tabular-nums mt-0.5 block">
+          <span className="text-[12px] font-semibold text-kz-text-secondary block">Packing List</span>
+          <span className="font-mono text-[14px] font-semibold text-kz-text-primary tabular-nums mt-0.5 block">
             {discrepancy.packing_list_value || 'Not stated'}
           </span>
         </div>
         <div className="p-3">
-          <span className="text-[11px] text-port-muted block">Bill of Lading</span>
-          <span className="font-mono font-semibold text-port-ink tabular-nums mt-0.5 block">
+          <span className="text-[12px] font-semibold text-kz-text-secondary block">Bill of Lading</span>
+          <span className="font-mono text-[14px] font-semibold text-kz-text-primary tabular-nums mt-0.5 block">
             {discrepancy.bill_of_lading_value || 'Not stated'}
           </span>
         </div>
       </div>
 
-      <p className="mt-3 text-xs leading-relaxed text-port-ink max-w-[75ch]">
-        <span className="font-semibold">Operational impact: </span>
+      <p className="mt-4 text-[14px] leading-6 text-kz-text-primary max-w-[75ch]">
+        <strong>Operational impact: </strong>
         {discrepancy.explanation}
       </p>
 
       {discrepancy.suggested_action && (
-        <div className="mt-3 pt-3 border-t border-black/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-          <div className="flex items-start gap-2 text-port-ink">
-            <Scale className="w-3.5 h-3.5 text-port-slate shrink-0 mt-0.5" />
+        <div className="mt-4 pt-3 border-t border-kz-border-default flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[14px]">
+          <div className="flex items-start gap-2 text-kz-text-primary">
+            <Scale className="w-4 h-4 text-kz-text-secondary shrink-0 mt-1" />
             <span>
-              <span className="font-semibold">Recommended action: </span>
+              <strong>Recommended action: </strong>
               {discrepancy.suggested_action}
             </span>
           </div>
@@ -92,7 +94,7 @@ export default function DiscrepancyExplainCard({ discrepancy, onNavigate }) {
             <button
               type="button"
               onClick={() => onNavigate('approval')}
-              className="bg-port-ink hover:bg-port-cobalt text-white font-semibold text-xs px-3 py-1.5 rounded transition-colors shrink-0 self-end sm:self-auto"
+              className="bg-kz-primary hover:bg-kz-primary-hover text-white font-medium text-[14px] px-4 py-2 rounded-md transition-colors shrink-0 self-end sm:self-auto"
             >
               Resolve in Broker Sign-Off
             </button>

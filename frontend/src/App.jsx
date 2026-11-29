@@ -21,7 +21,7 @@ import {
   submitApproval
 } from './api';
 
-import { AlertTriangle, CheckCircle, Eye } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Eye, X } from 'lucide-react';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState('dashboard');
@@ -38,7 +38,7 @@ export default function App() {
 
   const showToast = (msg, type = 'success') => {
     setToastMessage({ msg, type });
-    setTimeout(() => setToastMessage(null), 4000);
+    setTimeout(() => setToastMessage(null), 5000);
   };
 
   useEffect(() => {
@@ -155,7 +155,7 @@ export default function App() {
       : 'PENDING');
 
   return (
-    <div className="min-h-screen bg-ledger-paper flex flex-col font-sans text-port-ink">
+    <div className="min-h-screen bg-kz-surface-secondary flex flex-col font-sans text-kz-text-primary">
       <Navbar
         currentTab={currentTab}
         setCurrentTab={setCurrentTab}
@@ -167,21 +167,32 @@ export default function App() {
         apiHealthy={apiHealthy}
       />
 
+      {/* Kaizen Notification Toast */}
       {toastMessage && (
         <div
           role="status"
-          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded border text-xs font-medium shadow-sm ${
+          className={`fixed bottom-6 right-6 z-[1000] flex items-center justify-between gap-3 p-4 min-h-[48px] max-w-md rounded-md border-2 shadow-md text-[14px] leading-5 ${
             toastMessage.type === 'error'
-              ? 'bg-[#881337] text-white border-[#68102A]'
-              : 'bg-port-ink text-white border-[#1E3250]'
+              ? 'bg-kz-red-100 text-kz-red-700 border-kz-red-500'
+              : 'bg-kz-green-100 text-kz-green-700 border-kz-green-500'
           }`}
         >
-          {toastMessage.type === 'error' ? (
-            <AlertTriangle className="w-4 h-4 text-[#FDA4AF] shrink-0" />
-          ) : (
-            <CheckCircle className="w-4 h-4 text-[#86EFAC] shrink-0" />
-          )}
-          <span>{toastMessage.msg}</span>
+          <div className="flex items-center gap-2.5">
+            {toastMessage.type === 'error' ? (
+              <AlertTriangle className="w-5 h-5 text-kz-red-500 shrink-0" />
+            ) : (
+              <CheckCircle className="w-5 h-5 text-kz-green-500 shrink-0" />
+            )}
+            <span className="font-medium">{toastMessage.msg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            className="p-1 rounded-full hover:bg-black/5"
+            aria-label="Dismiss notification"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
@@ -194,33 +205,34 @@ export default function App() {
         />
       )}
 
-      <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-6 sm:px-8 py-6">
+        {/* Kaizen Card Context Bar for Active Dossier */}
         {isDossierTab && activeShipment && (
-          <div className="mb-5 bg-ledger-sheet border border-ledger-rule px-5 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs">
+          <div className="mb-6 bg-kz-surface-primary border-2 border-kz-border-default rounded-md px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[14px]">
               <div>
-                <span className="text-port-muted mr-2">Dossier</span>
-                <span className="font-mono font-semibold text-port-ink">{activeShipment.shipment_id}</span>
+                <span className="text-kz-text-secondary mr-2">Dossier</span>
+                <span className="font-mono font-semibold text-kz-text-primary">{activeShipment.shipment_id}</span>
               </div>
-              <div className="hidden sm:block h-3.5 w-px bg-ledger-rule" />
+              <div className="hidden sm:block h-4 w-px bg-kz-border-default" />
               <div className="truncate max-w-md">
-                <span className="text-port-muted mr-2">Goods</span>
-                <span className="font-medium text-port-ink">
+                <span className="text-kz-text-secondary mr-2">Goods</span>
+                <span className="font-semibold text-kz-text-primary">
                   {activeShipment.product_description ||
                     activeShipment.extracted_data?.commercial_invoice?.line_items?.[0]?.description ||
                     'Electronic control unit'}
                 </span>
               </div>
-              <div className="hidden sm:block h-3.5 w-px bg-ledger-rule" />
-              <div>
-                <span className="text-port-muted mr-2">Sign-off</span>
+              <div className="hidden sm:block h-4 w-px bg-kz-border-default" />
+              <div className="flex items-center gap-2">
+                <span className="text-kz-text-secondary">Sign-off</span>
                 <span
-                  className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                  className={`inline-block px-2.5 py-0.5 rounded-full text-[13px] font-semibold ${
                     approvalStatus === 'APPROVED'
-                      ? 'bg-[#ECFDF3] text-[#14532D] border-[#BBF7D0]'
+                      ? 'bg-kz-green-500 text-white'
                       : approvalStatus === 'REJECTED'
-                      ? 'bg-[#FFF1F2] text-[#881337] border-[#FECDD3]'
-                      : 'bg-[#FFFBEB] text-[#78350F] border-[#FDE68A]'
+                      ? 'bg-kz-red-500 text-white'
+                      : 'bg-kz-yellow-500 text-kz-gray-600'
                   }`}
                 >
                   {approvalStatus === 'APPROVED' ? 'Approved' : approvalStatus === 'REJECTED' ? 'Rejected' : 'Pending review'}
@@ -228,7 +240,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {['invoice', 'packing_list', 'bill_of_lading'].map((docKey) => {
                 const label =
                   docKey === 'invoice'
@@ -247,9 +259,9 @@ export default function App() {
                     key={docKey}
                     type="button"
                     onClick={() => handlePreviewDocument(docKey, title, activeShipment.shipment_id)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-port-ink bg-ledger-paper hover:bg-ledger-well border border-ledger-rule rounded transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium text-kz-text-primary bg-kz-surface-primary hover:border-kz-primary hover:text-kz-primary active:bg-kz-purple-100 border-2 border-kz-border-default rounded-md transition-colors"
                   >
-                    <Eye className="w-3 h-3 text-port-slate" />
+                    <Eye className="w-4 h-4" />
                     <span>{label}</span>
                   </button>
                 );
@@ -281,7 +293,7 @@ export default function App() {
         )}
 
         {currentTab === 'analysis' && (
-          <div className="space-y-5">
+          <div className="space-y-6">
             <DiscrepancyMatrix
               shipment={activeShipment}
               onNavigate={(tab) => setCurrentTab(tab)}
@@ -291,18 +303,18 @@ export default function App() {
             {activeShipment?.audit_report?.items && activeShipment.audit_report.items.length > 0 && (
               <section className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-port-ink">
+                  <h2 className="text-[22px] leading-[30px] font-semibold text-kz-text-primary">
                     Flagged discrepancies ({activeShipment.audit_report.items.length})
-                  </h3>
+                  </h2>
                   <button
                     type="button"
                     onClick={() => setCurrentTab('approval')}
-                    className="text-xs font-semibold text-port-cobalt hover:text-port-cobaltHover"
+                    className="text-[14px] font-semibold text-kz-primary hover:text-kz-primary-hover underline"
                   >
                     Resolve in Broker Sign-Off
                   </button>
                 </div>
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {activeShipment.audit_report.items.map((disc) => (
                     <DiscrepancyExplainCard
                       key={disc.id}
@@ -355,10 +367,10 @@ export default function App() {
         {currentTab === 'audit' && <AuditTimeline auditLogs={auditLogs} />}
       </main>
 
-      <footer className="bg-ledger-sheet border-t border-ledger-rule py-4 text-xs text-port-muted">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <footer className="bg-kz-surface-primary border-t border-kz-border-default py-6 text-[12px] leading-[18px] text-kz-text-secondary">
+        <div className="max-w-[1280px] mx-auto px-6 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>Customs Compliance Workbench — Gemini document extraction and deterministic reconciliation</span>
-          <span className="font-mono text-[11px]">WCO Data Model v3.0</span>
+          <span className="font-mono">WCO Data Model v3.0</span>
         </div>
       </footer>
     </div>

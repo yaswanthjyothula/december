@@ -35,42 +35,40 @@ export default function Navbar({
   ];
 
   return (
-    <header className="sticky top-0 z-40">
-      {/* Top Admiralty Masthead */}
-      <div className="bg-port-ink text-white border-b border-[#1E3250]">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 min-h-[56px]">
-            {/* Brand */}
+    <header className="sticky top-0 z-[100]">
+      {/* Brand Masthead (Kaizen Purple-800) */}
+      <div className="bg-kz-purple-800 text-white border-b border-kz-purple-700">
+        <div className="max-w-[1280px] mx-auto px-6 sm:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 py-3">
             <button
               type="button"
               onClick={() => setCurrentTab('dashboard')}
-              className="flex items-center gap-3 text-left group"
+              className="flex items-center gap-3 text-left"
             >
-              <div className="w-8 h-8 rounded bg-port-cobalt flex items-center justify-center text-white shrink-0">
-                <ShieldCheck className="w-4 h-4" />
+              <div className="w-9 h-9 rounded-md bg-kz-primary flex items-center justify-center text-white shrink-0">
+                <ShieldCheck className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-sm font-semibold tracking-tight text-white leading-tight">
+                <div className="text-[16px] font-semibold leading-6 text-white">
                   Customs Compliance Workbench
                 </div>
-                <div className="text-[11px] text-[#9FB0C7] leading-tight">
+                <div className="text-[12px] leading-[18px] text-kz-purple-200">
                   Tri-document verification and WCO Data Model v3.0 filing
                 </div>
               </div>
             </button>
 
-            {/* Controls */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-3">
               {shipments && shipments.length > 0 && (
-                <label className="flex items-center gap-2 bg-[#162944] border border-[#284064] rounded px-2.5 py-1 text-xs">
-                  <span className="text-[#9FB0C7]">Dossier</span>
+                <label className="flex items-center gap-2 bg-white/10 border-2 border-white/25 rounded-md px-3 py-1.5 text-[14px]">
+                  <span className="text-kz-purple-200 text-[12px] font-semibold">Dossier</span>
                   <select
                     value={selectedShipmentId || ''}
                     onChange={(e) => setSelectedShipmentId(e.target.value)}
-                    className="bg-transparent text-white font-mono text-xs focus:outline-none cursor-pointer"
+                    className="bg-transparent text-white font-mono text-[13px] focus:outline-none cursor-pointer"
                   >
                     {shipments.map((s) => (
-                      <option key={s.shipment_id} value={s.shipment_id} className="bg-port-ink text-white">
+                      <option key={s.shipment_id} value={s.shipment_id} className="bg-kz-purple-800 text-white">
                         {s.shipment_id} ({s.status})
                       </option>
                     ))}
@@ -82,7 +80,7 @@ export default function Navbar({
                 type="button"
                 onClick={() => onLoadDemo('DEMO_A_ERROR')}
                 disabled={loadingDemo}
-                className="px-2.5 py-1.5 rounded text-xs font-medium bg-[#2A2212] text-[#FCD34D] border border-[#6E5116] hover:bg-[#3A2E17] transition-colors disabled:opacity-50"
+                className="px-3 py-2 rounded-md text-[13px] font-medium bg-kz-yellow-100 text-kz-yellow-700 border-2 border-kz-yellow-500 hover:bg-kz-yellow-200 transition-colors disabled:opacity-50"
                 title="Load Shipment 001 with a 180 kg gross weight discrepancy"
               >
                 Demo A (Mismatch)
@@ -92,34 +90,34 @@ export default function Navbar({
                 type="button"
                 onClick={() => onLoadDemo('DEMO_B_CLEAN')}
                 disabled={loadingDemo}
-                className="px-2.5 py-1.5 rounded text-xs font-medium bg-[#102A22] text-[#86EFAC] border border-[#1E5641] hover:bg-[#16392E] transition-colors disabled:opacity-50"
+                className="px-3 py-2 rounded-md text-[13px] font-medium bg-kz-green-100 text-kz-green-700 border-2 border-kz-green-500 hover:bg-kz-green-200 transition-colors disabled:opacity-50"
                 title="Load Shipment 002 with fully aligned shipping documents"
               >
                 Demo B (Clean)
               </button>
 
-              <div
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-medium border ${
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold ${
                   apiHealthy
-                    ? 'bg-[#102A22] text-[#86EFAC] border-[#1E5641]'
-                    : 'bg-[#2E131B] text-[#FDA4AF] border-[#662333]'
+                    ? 'bg-kz-green-100 text-kz-green-700'
+                    : 'bg-kz-red-100 text-kz-red-700'
                 }`}
               >
                 <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    apiHealthy ? 'bg-[#4ADE80]' : 'bg-[#FB7185]'
+                  className={`w-2 h-2 rounded-full ${
+                    apiHealthy ? 'bg-kz-green-500' : 'bg-kz-red-500'
                   }`}
                 />
-                <span>{apiHealthy ? 'Backend online' : 'Connecting'}</span>
-              </div>
+                <span>{apiHealthy ? 'API online' : 'Connecting'}</span>
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Architectural Tab Bar */}
-      <nav className="bg-ledger-sheet border-b border-ledger-rule overflow-x-auto">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1">
+      {/* Kaizen TabList */}
+      <nav aria-label="Primary sections" className="bg-kz-surface-primary border-b border-kz-border-default overflow-x-auto">
+        <div className="max-w-[1280px] mx-auto px-6 sm:px-8 flex items-center gap-1" role="tablist">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentTab === item.id;
@@ -127,14 +125,16 @@ export default function Navbar({
               <button
                 key={item.id}
                 type="button"
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => setCurrentTab(item.id)}
-                className={`flex items-center gap-1.5 px-3 py-2.5 text-xs whitespace-nowrap border-b-2 transition-colors ${
+                className={`flex items-center gap-2 px-4 py-3 text-[14px] leading-6 font-medium whitespace-nowrap border-b-2 transition-colors duration-150 ${
                   isActive
-                    ? 'border-port-cobalt text-port-ink font-semibold'
-                    : 'border-transparent text-port-slate hover:text-port-ink hover:border-ledger-rule font-medium'
+                    ? 'border-kz-primary text-kz-primary font-semibold'
+                    : 'border-transparent text-kz-text-secondary hover:text-kz-text-primary'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-port-cobalt' : 'text-port-muted'}`} />
+                <Icon className="w-4 h-4 shrink-0" />
                 <span>{item.label}</span>
               </button>
             );

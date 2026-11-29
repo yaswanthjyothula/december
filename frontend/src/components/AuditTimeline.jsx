@@ -24,10 +24,10 @@ export default function AuditTimeline({ auditLogs }) {
 
   if (!auditLogs || auditLogs.length === 0) {
     return (
-      <div className="bg-ledger-sheet border border-ledger-rule p-12 text-center">
-        <History className="w-8 h-8 text-port-muted mx-auto mb-2.5" />
-        <h3 className="text-sm font-semibold text-port-ink">No audit events recorded yet</h3>
-        <p className="text-xs text-port-slate mt-1">
+      <div className="bg-kz-surface-primary border-2 border-kz-border-default rounded-md p-12 text-center">
+        <History className="w-8 h-8 text-kz-text-secondary mx-auto mb-3" />
+        <h1 className="text-[22px] leading-[30px] font-semibold text-kz-text-primary">No audit events recorded yet</h1>
+        <p className="text-[14px] text-kz-text-secondary mt-1.5">
           Every extraction, discrepancy check, and broker sign-off is appended chronologically here.
         </p>
       </div>
@@ -44,44 +44,44 @@ export default function AuditTimeline({ auditLogs }) {
   };
 
   return (
-    <section className="bg-ledger-sheet border border-ledger-rule">
-      <div className="px-6 py-4 border-b border-ledger-rule flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <section className="bg-kz-surface-primary border-2 border-kz-border-default rounded-md">
+      <div className="p-6 border-b border-kz-border-default flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-port-ink">Regulatory audit log</h2>
-          <p className="text-xs text-port-slate mt-0.5">
+          <h1 className="text-[22px] leading-[30px] font-semibold text-kz-text-primary">Regulatory audit log</h1>
+          <p className="text-[14px] text-kz-text-secondary mt-0.5">
             Chronological record of automated checks and licensed broker determinations.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-mono text-port-ink bg-ledger-paper border border-ledger-rule px-2.5 py-1 rounded tabular-nums">
+          <span className="text-[13px] font-semibold bg-kz-purple-100 text-kz-primary-hover px-3 py-1 rounded-full tabular-nums">
             {auditLogs.length} events
           </span>
 
           <button
             type="button"
             onClick={handleCopyLogs}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-port-ink bg-ledger-paper hover:bg-ledger-well border border-ledger-rule px-2.5 py-1 rounded transition-colors"
+            className="min-h-[40px] inline-flex items-center gap-1.5 text-[13px] font-medium text-kz-text-primary bg-kz-surface-primary hover:border-kz-primary hover:text-kz-primary border-2 border-kz-border-default px-3 py-1.5 rounded-md transition-colors"
             title="Copy audit trail JSON to clipboard"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-[#14532D]" /> : <Copy className="w-3.5 h-3.5 text-port-slate" />}
+            {copied ? <Check className="w-4 h-4 text-kz-green-500" /> : <Copy className="w-4 h-4" />}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleExportJSON}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-port-ink hover:bg-port-cobalt px-3 py-1 rounded transition-colors"
+            className="min-h-[40px] inline-flex items-center gap-1.5 text-[13px] font-medium text-white bg-kz-primary hover:bg-kz-primary-hover px-4 py-1.5 rounded-md transition-colors"
             title="Download audit trail as JSON file"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-4 h-4" />
             <span>Export JSON</span>
           </button>
         </div>
       </div>
 
       <div className="p-6">
-        <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-px before:bg-ledger-rule">
+        <div className="relative pl-7 space-y-4 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-kz-border-default">
           {auditLogs.map((log) => {
             const Icon = getActionIcon(log.action);
             const isApproval = log.action.includes('APPROVED');
@@ -90,28 +90,28 @@ export default function AuditTimeline({ auditLogs }) {
             return (
               <div key={log.id} className="relative flex items-start gap-4">
                 <div
-                  className={`absolute -left-6 mt-2 w-5 h-5 rounded-full flex items-center justify-center border bg-white ${
+                  className={`absolute -left-7 mt-2 w-6 h-6 rounded-full flex items-center justify-center border-2 bg-kz-surface-primary ${
                     isApproval
-                      ? 'border-[#14532D] text-[#14532D]'
+                      ? 'border-kz-green-500 text-kz-green-500'
                       : isCritical
-                      ? 'border-[#881337] text-[#881337]'
-                      : 'border-port-cobalt text-port-cobalt'
+                      ? 'border-kz-red-500 text-kz-red-500'
+                      : 'border-kz-primary text-kz-primary'
                   }`}
                 >
-                  <Icon className="w-3 h-3" />
+                  <Icon className="w-3.5 h-3.5" />
                 </div>
 
-                <div className="bg-ledger-paper border border-ledger-rule p-4 flex-1">
+                <div className="bg-kz-surface-secondary border-2 border-kz-border-default rounded-md p-4 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-mono font-semibold text-port-ink">
+                      <span className="text-[14px] font-mono font-semibold text-kz-text-primary">
                         {log.action.replace(/_/g, ' ')}
                       </span>
-                      <span className="text-[11px] bg-white border border-ledger-rule text-port-slate px-2 py-0.5 rounded">
+                      <span className="text-[12px] bg-kz-surface-primary border border-kz-border-default text-kz-text-secondary px-2.5 py-0.5 rounded-full font-medium">
                         {log.agent}
                       </span>
                     </div>
-                    <span className="text-[11px] text-port-muted font-mono tabular-nums">
+                    <span className="text-[12px] text-kz-text-secondary font-mono tabular-nums">
                       {new Date(log.timestamp).toLocaleTimeString([], {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -120,13 +120,13 @@ export default function AuditTimeline({ auditLogs }) {
                     </span>
                   </div>
 
-                  <p className="text-xs text-port-slate mt-1.5 leading-relaxed max-w-[75ch]">{log.description}</p>
+                  <p className="text-[14px] text-kz-text-primary mt-1.5 leading-5 max-w-[75ch]">{log.description}</p>
 
                   {log.metadata && Object.keys(log.metadata).length > 0 && (
-                    <div className="mt-2.5 pt-2 border-t border-ledger-rule flex flex-wrap gap-2 text-[11px] font-mono text-port-slate">
+                    <div className="mt-3 pt-2.5 border-t border-kz-border-default flex flex-wrap gap-2 text-[12px] font-mono text-kz-text-secondary">
                       {Object.entries(log.metadata).map(([k, v]) => (
-                        <span key={k} className="bg-white px-2 py-0.5 border border-ledger-rule">
-                          {k}: <strong className="text-port-ink">{String(v)}</strong>
+                        <span key={k} className="bg-kz-surface-primary px-2.5 py-0.5 rounded-sm border border-kz-border-default">
+                          {k}: <strong className="text-kz-text-primary">{String(v)}</strong>
                         </span>
                       ))}
                     </div>

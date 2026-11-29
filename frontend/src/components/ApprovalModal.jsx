@@ -54,10 +54,12 @@ export default function ApprovalModal({
 
   if (!shipment) {
     return (
-      <div className="bg-ledger-sheet border border-ledger-rule p-12 text-center">
-        <UserCheck className="w-8 h-8 text-port-muted mx-auto mb-3" />
-        <h3 className="text-sm font-semibold text-port-ink">No dossier selected for sign-off</h3>
-        <p className="text-xs text-port-slate mt-1 max-w-sm mx-auto">
+      <div className="bg-kz-surface-primary border-2 border-kz-border-default rounded-md p-12 text-center">
+        <UserCheck className="w-8 h-8 text-kz-text-secondary mx-auto mb-3" />
+        <h1 className="text-[22px] leading-[30px] font-semibold text-kz-text-primary">
+          No dossier selected for sign-off
+        </h1>
+        <p className="text-[14px] text-kz-text-secondary mt-1.5 max-w-md mx-auto">
           Choose a shipment from the queue or load a demo preset to review findings and record a broker determination.
         </p>
       </div>
@@ -70,12 +72,13 @@ export default function ApprovalModal({
   const isApprovedAlready = shipment?.approval_record?.status === 'APPROVED';
 
   return (
-    <section className="bg-ledger-sheet border border-ledger-rule">
-      {/* Header */}
-      <div className="px-6 py-4 border-b border-ledger-rule flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <section className="bg-kz-surface-primary border-2 border-kz-border-default rounded-md">
+      <div className="p-6 border-b border-kz-border-default flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-port-ink">Broker compliance sign-off</h2>
-          <p className="text-xs text-port-slate mt-0.5">
+          <h1 className="text-[22px] leading-[30px] font-semibold text-kz-text-primary">
+            Broker compliance sign-off
+          </h1>
+          <p className="text-[14px] text-kz-text-secondary mt-0.5">
             Mandatory human approval gate before WCO customs declaration XML can be compiled.
           </p>
         </div>
@@ -84,7 +87,7 @@ export default function ApprovalModal({
           <button
             type="button"
             onClick={handleApplyAIFixes}
-            className="px-3 py-1.5 rounded border border-ledger-rule bg-ledger-paper hover:bg-ledger-well text-port-ink text-xs font-medium transition-colors self-start sm:self-center"
+            className="min-h-[44px] px-4 py-2 rounded-md border-2 border-kz-border-default bg-kz-surface-primary hover:border-kz-primary hover:text-kz-primary active:bg-kz-purple-100 text-kz-text-primary text-[14px] font-medium transition-colors self-start sm:self-center"
           >
             Fill recommended reconciliation
           </button>
@@ -92,53 +95,55 @@ export default function ApprovalModal({
       </div>
 
       <div className="p-6">
-        {/* 3-Column Summary Ledger */}
-        <div className="grid grid-cols-1 md:grid-cols-3 border border-ledger-rule divide-y md:divide-y-0 md:divide-x divide-ledger-rule mb-6">
-          <div className="p-4 text-xs">
-            <div className="text-port-slate">Document audit</div>
-            <div className={`text-sm font-semibold mt-1 ${audit?.has_discrepancies ? 'text-[#78350F]' : 'text-[#14532D]'}`}>
+        {/* 3-Column Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div className="p-4 bg-kz-surface-secondary border-2 border-kz-border-default rounded-md">
+            <div className="text-[12px] font-semibold text-kz-text-secondary">Document audit</div>
+            <div className={`text-[16px] font-semibold mt-1 ${audit?.has_discrepancies ? 'text-kz-yellow-700' : 'text-kz-green-700'}`}>
               {audit?.has_discrepancies ? `${audit.total_discrepancies} discrepancy flagged` : 'All checks aligned'}
             </div>
             {audit?.has_discrepancies && (
-              <div className="text-[11px] text-port-muted mt-1">
+              <div className="text-[12px] text-kz-text-secondary mt-1">
                 Reconcile weight override below before release.
               </div>
             )}
           </div>
 
-          <div className="p-4 text-xs">
-            <div className="text-port-slate">Tariff recommendation</div>
-            <div className="text-sm font-semibold font-mono text-port-ink mt-1">
+          <div className="p-4 bg-kz-surface-secondary border-2 border-kz-border-default rounded-md">
+            <div className="text-[12px] font-semibold text-kz-text-secondary">Tariff recommendation</div>
+            <div className="text-[16px] font-semibold font-mono text-kz-text-primary mt-1">
               HS {hs?.suggested_code || '8537.10'}
             </div>
-            <div className="text-[11px] text-port-muted mt-1 tabular-nums">
+            <div className="text-[12px] text-kz-text-secondary mt-1 tabular-nums">
               {((hs?.confidence_score ?? 0.94) * 100).toFixed(0)}% GRI 1 confidence
             </div>
           </div>
 
-          <div className="p-4 text-xs">
-            <div className="text-port-slate">Sanctions screening</div>
-            <div className={`text-sm font-semibold mt-1 ${sanctions?.is_cleared ? 'text-[#14532D]' : 'text-[#881337]'}`}>
+          <div className="p-4 bg-kz-surface-secondary border-2 border-kz-border-default rounded-md">
+            <div className="text-[12px] font-semibold text-kz-text-secondary">Sanctions screening</div>
+            <div className={`text-[16px] font-semibold mt-1 ${sanctions?.is_cleared ? 'text-kz-green-700' : 'text-kz-red-700'}`}>
               {sanctions?.is_cleared ? 'Parties cleared' : `${sanctions?.total_hits || 0} risk matches`}
             </div>
-            <div className="text-[11px] text-port-muted mt-1">
+            <div className="text-[12px] text-kz-text-secondary mt-1">
               {sanctions?.is_cleared ? 'No UN or OFAC matches found.' : 'Manual identity check required.'}
             </div>
           </div>
         </div>
 
         {isApprovedAlready ? (
-          <div className="bg-[#ECFDF3] border border-[#BBF7D0] p-8 text-center space-y-4">
-            <CheckCircle2 className="w-8 h-8 text-[#14532D] mx-auto" />
+          <div className="bg-kz-green-100 border-2 border-kz-green-500 rounded-md p-8 text-center space-y-4">
+            <CheckCircle2 className="w-9 h-9 text-kz-green-500 mx-auto" />
             <div>
-              <h3 className="text-base font-semibold text-[#14532D]">Dossier approved for customs filing</h3>
-              <p className="text-xs text-port-slate mt-1 max-w-md mx-auto leading-relaxed">
-                Signed off by <strong className="text-port-ink">{shipment.approval_record.reviewer_name}</strong> on{' '}
+              <h2 className="text-[22px] leading-[30px] font-semibold text-kz-green-700">
+                Dossier approved for customs filing
+              </h2>
+              <p className="text-[14px] text-kz-text-primary mt-1 max-w-md mx-auto leading-6">
+                Signed off by <strong>{shipment.approval_record.reviewer_name}</strong> on{' '}
                 {new Date(shipment.approval_record.timestamp).toLocaleString()}.
               </p>
             </div>
 
-            <div className="text-xs bg-white p-3.5 border border-[#BBF7D0] max-w-md mx-auto font-mono text-port-ink space-y-1 tabular-nums">
+            <div className="text-[14px] bg-kz-surface-primary p-4 rounded-md border-2 border-kz-green-500 max-w-md mx-auto font-mono text-kz-text-primary space-y-1 tabular-nums">
               <div>Adopted HS code: <strong>{shipment.approval_record.selected_hs_code}</strong></div>
               <div>Declared gross mass: <strong>{shipment.approval_record.override_gross_weight_kg || '1420'} kg</strong></div>
             </div>
@@ -147,7 +152,7 @@ export default function ApprovalModal({
               <button
                 type="button"
                 onClick={() => onNavigate('declaration')}
-                className="bg-[#14532D] hover:bg-[#166534] text-white font-semibold text-xs px-5 py-2.5 rounded transition-colors inline-flex items-center gap-2"
+                className="min-h-[44px] bg-kz-green-600 hover:bg-kz-green-700 text-white font-medium text-[15px] px-6 py-2.5 rounded-md transition-colors inline-flex items-center gap-2"
               >
                 <FileCode className="w-4 h-4" />
                 <span>View customs XML</span>
@@ -155,20 +160,19 @@ export default function ApprovalModal({
             )}
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Determination Options */}
+          <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <span className="block text-xs font-semibold text-port-ink mb-2">
+              <span className="block text-[14px] font-semibold text-kz-text-primary mb-2">
                 Compliance determination
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <button
                   type="button"
                   onClick={() => setDecision('APPROVED')}
-                  className={`flex items-center justify-center gap-2 p-3 border text-xs font-semibold transition-colors ${
+                  className={`min-h-[44px] flex items-center justify-center gap-2 p-3 border-2 rounded-md text-[14px] font-semibold transition-colors ${
                     decision === 'APPROVED'
-                      ? 'border-[#14532D] bg-[#ECFDF3] text-[#14532D]'
-                      : 'border-ledger-rule bg-white text-port-slate hover:bg-ledger-paper'
+                      ? 'border-kz-green-500 bg-kz-green-100 text-kz-green-700'
+                      : 'border-kz-border-default bg-kz-surface-primary text-kz-text-primary hover:border-kz-gray-400'
                   }`}
                 >
                   <CheckCircle2 className="w-4 h-4" />
@@ -178,10 +182,10 @@ export default function ApprovalModal({
                 <button
                   type="button"
                   onClick={() => setDecision('REJECTED')}
-                  className={`flex items-center justify-center gap-2 p-3 border text-xs font-semibold transition-colors ${
+                  className={`min-h-[44px] flex items-center justify-center gap-2 p-3 border-2 rounded-md text-[14px] font-semibold transition-colors ${
                     decision === 'REJECTED'
-                      ? 'border-[#881337] bg-[#FFF1F2] text-[#881337]'
-                      : 'border-ledger-rule bg-white text-port-slate hover:bg-ledger-paper'
+                      ? 'border-kz-red-500 bg-kz-red-100 text-kz-red-700'
+                      : 'border-kz-border-default bg-kz-surface-primary text-kz-text-primary hover:border-kz-gray-400'
                   }`}
                 >
                   <XCircle className="w-4 h-4" />
@@ -191,10 +195,10 @@ export default function ApprovalModal({
                 <button
                   type="button"
                   onClick={() => setDecision('CORRECTION_REQUESTED')}
-                  className={`flex items-center justify-center gap-2 p-3 border text-xs font-semibold transition-colors ${
+                  className={`min-h-[44px] flex items-center justify-center gap-2 p-3 border-2 rounded-md text-[14px] font-semibold transition-colors ${
                     decision === 'CORRECTION_REQUESTED'
-                      ? 'border-[#B45309] bg-[#FFFBEB] text-[#78350F]'
-                      : 'border-ledger-rule bg-white text-port-slate hover:bg-ledger-paper'
+                      ? 'border-kz-yellow-500 bg-kz-yellow-100 text-kz-yellow-700'
+                      : 'border-kz-border-default bg-kz-surface-primary text-kz-text-primary hover:border-kz-gray-400'
                   }`}
                 >
                   <RefreshCw className="w-4 h-4" />
@@ -203,87 +207,90 @@ export default function ApprovalModal({
               </div>
             </div>
 
-            {/* Reviewer Details */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-port-ink mb-1">
+                <label htmlFor="broker-name" className="block text-[14px] font-semibold text-kz-text-primary mb-2">
                   Customs broker name
                 </label>
                 <input
+                  id="broker-name"
                   type="text"
                   value={reviewerName}
                   onChange={(e) => setReviewerName(e.target.value)}
                   required
-                  className="w-full text-xs px-3 py-2 rounded border border-ledger-rule bg-white text-port-ink"
+                  className="w-full min-h-[44px] text-[16px] px-4 py-2.5 rounded-md border-2 border-kz-border-default bg-kz-surface-primary text-kz-text-primary focus:border-kz-border-focus"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-port-ink mb-1">
+                <label htmlFor="broker-role" className="block text-[14px] font-semibold text-kz-text-primary mb-2">
                   License / registration credential
                 </label>
                 <input
+                  id="broker-role"
                   type="text"
                   value={reviewerRole}
                   onChange={(e) => setReviewerRole(e.target.value)}
                   required
-                  className="w-full text-xs px-3 py-2 rounded border border-ledger-rule bg-white text-port-ink"
+                  className="w-full min-h-[44px] text-[16px] px-4 py-2.5 rounded-md border-2 border-kz-border-default bg-kz-surface-primary text-kz-text-primary focus:border-kz-border-focus"
                 />
               </div>
             </div>
 
-            {/* Reconciled Overrides */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-ledger-paper p-4 border border-ledger-rule">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-kz-surface-secondary p-6 rounded-md border-2 border-kz-border-default">
               <div>
-                <label className="block text-xs font-medium text-port-ink mb-1">
+                <label htmlFor="hs-code-input" className="block text-[14px] font-semibold text-kz-text-primary mb-2">
                   Adopted tariff HS code
                 </label>
                 <input
+                  id="hs-code-input"
                   type="text"
                   value={selectedHsCode}
                   onChange={(e) => setSelectedHsCode(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded border border-ledger-rule bg-white font-mono font-semibold text-port-ink"
+                  className="w-full min-h-[44px] text-[16px] px-4 py-2.5 rounded-md border-2 border-kz-border-default bg-kz-surface-primary font-mono font-semibold text-kz-text-primary focus:border-kz-border-focus"
                   placeholder="e.g. 8537.10"
                 />
-                <span className="text-[11px] text-port-muted mt-1 block">
+                <span className="text-[12px] text-kz-text-secondary mt-1.5 block">
                   Written to the WCO declaration TariffClassificationCode element.
                 </span>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-port-ink mb-1">
+                <label htmlFor="weight-override-input" className="block text-[14px] font-semibold text-kz-text-primary mb-2">
                   Reconciled gross weight (kg)
                 </label>
                 <input
+                  id="weight-override-input"
                   type="number"
                   step="0.01"
                   value={overrideWeight}
                   onChange={(e) => setOverrideWeight(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded border border-ledger-rule bg-white font-mono font-semibold tabular-nums text-port-ink"
+                  className="w-full min-h-[44px] text-[16px] px-4 py-2.5 rounded-md border-2 border-kz-border-default bg-kz-surface-primary font-mono font-semibold tabular-nums text-kz-text-primary focus:border-kz-border-focus"
                   placeholder="e.g. 1420"
                 />
-                <span className="text-[11px] text-port-muted mt-1 block">
+                <span className="text-[12px] text-kz-text-secondary mt-1.5 block">
                   Overrides mismatched document weights on the final customs declaration.
                 </span>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-port-ink mb-1">
+              <label htmlFor="audit-notes" className="block text-[14px] font-semibold text-kz-text-primary mb-2">
                 Reconciliation justification notes
               </label>
               <textarea
+                id="audit-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                rows={3}
+                rows={4}
                 required
-                className="w-full text-xs p-3 rounded border border-ledger-rule bg-white text-port-ink leading-relaxed"
+                className="w-full min-h-[96px] text-[16px] p-4 rounded-md border-2 border-kz-border-default bg-kz-surface-primary text-kz-text-primary leading-6 focus:border-kz-border-focus"
                 placeholder="Document the evidence supporting approval, amendment, or rejection..."
               />
             </div>
 
-            <div className="text-[11px] text-port-slate bg-ledger-paper p-3.5 border border-ledger-rule flex items-center gap-2">
-              <Shield className="w-4 h-4 text-port-cobalt shrink-0" />
+            <div className="text-[14px] text-kz-text-primary bg-kz-info-light p-4 rounded-md border-2 border-kz-blue-500 flex items-center gap-3">
+              <Shield className="w-5 h-5 text-kz-blue-500 shrink-0" />
               <span>
                 Submitting records a timestamped entry in the audit log and unlocks WCO Data Model v3.0 XML generation if approved.
               </span>
@@ -292,22 +299,22 @@ export default function ApprovalModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className={`w-full py-3 px-4 rounded text-xs font-semibold text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-50 ${
+              className={`w-full min-h-[48px] py-3 px-6 rounded-md text-[16px] font-medium text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-50 ${
                 decision === 'APPROVED'
-                  ? 'bg-[#14532D] hover:bg-[#166534]'
+                  ? 'bg-kz-primary hover:bg-kz-primary-hover active:bg-kz-primary-active'
                   : decision === 'REJECTED'
-                  ? 'bg-[#881337] hover:bg-[#9F1239]'
-                  : 'bg-[#B45309] hover:bg-[#92400E]'
+                  ? 'bg-kz-red-500 hover:bg-kz-red-600'
+                  : 'bg-kz-yellow-600 hover:bg-kz-yellow-700'
               }`}
             >
               {isSubmitting ? (
                 <>
-                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   <span>Recording decision...</span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CheckCircle2 className="w-5 h-5" />
                   <span>
                     {decision === 'APPROVED'
                       ? 'Approve and generate XML'
