@@ -6,8 +6,9 @@ from dotenv import load_dotenv
 # Base directory for backend
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Load .env file
-load_dotenv(BASE_DIR / ".env")
+# Load .env file (check root and backend)
+load_dotenv(BASE_DIR.parent / ".env")
+load_dotenv(BASE_DIR / ".env", override=True)
 
 class Settings(BaseModel):
     PROJECT_NAME: str = "AI-Powered Trade Compliance & Customs Agent"
@@ -17,6 +18,10 @@ class Settings(BaseModel):
     # Gemini configuration
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+
+    # Supabase configuration
+    SUPABASE_URL: str = os.getenv("SUPABASE_URL", "")
+    SUPABASE_SECRET_KEY: str = os.getenv("SUPABASE_SECRET_KEY", "")
 
     # Server configuration
     HOST: str = os.getenv("HOST", "0.0.0.0")

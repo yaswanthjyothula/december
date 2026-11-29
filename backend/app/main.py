@@ -59,7 +59,8 @@ def health_check():
         "service": settings.PROJECT_NAME,
         "version": settings.VERSION,
         "gemini_model": settings.GEMINI_MODEL,
-        "gemini_api_configured": bool(settings.GEMINI_API_KEY and settings.GEMINI_API_KEY != "your_gemini_api_key_here")
+        "gemini_api_configured": bool(settings.GEMINI_API_KEY and settings.GEMINI_API_KEY != "your_gemini_api_key_here"),
+        "supabase_configured": bool(settings.SUPABASE_URL and settings.SUPABASE_SECRET_KEY and not settings.SUPABASE_SECRET_KEY.startswith("your_"))
     }
 
 # ==========================================
