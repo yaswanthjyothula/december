@@ -343,6 +343,11 @@ def list_shipments() -> List[Dict[str, Any]]:
 
 def delete_shipment(shipment_id: str) -> bool:
     if is_supabase_active():
+        _supabase_request(
+            "DELETE",
+            "audit_logs",
+            params={"shipment_id": f"eq.{shipment_id}"},
+        )
         resp = _supabase_request(
             "DELETE",
             "shipments",

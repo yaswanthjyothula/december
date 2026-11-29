@@ -156,29 +156,72 @@ class DocumentExtractor:
     # -------------------------------------------------------------
 
     @staticmethod
+    def _extract_field(text: str, *labels: str) -> Optional[str]:
+        """Extract value from 'Label: Value', '| Label: Value', or table rows ('Label\\nValue')."""
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        for label in labels:
+            escaped = re.escape(label)
+            same_line_re = re.compile(rf"^{escaped}\s*:\s*(.+)$", re.IGNORECASE)
+            inline_pipe_re = re.compile(rf"\|\s*{escaped}\s*:\s*([^|\n\r]+)", re.IGNORECASE)
+            exact_label_re = re.compile(rf"^{escaped}\s*:?$", re.IGNORECASE)
+            for idx, line in enumerate(lines):
+                match = same_line_re.match(line) or inline_pipe_re.search(line)
+                if match and match.group(1).strip():
+                    return match.group(1).strip()
+                if exact_label_re.match(line) and idx + 1 < len(lines):
+                    return lines[idx + 1]
+        return None
+
+    @staticmethod
+    def _extract_common_fields(text: str) -> dict:
+        shipper = DocumentExtractor._extract_field(
+            text, "Shipper / Exporter", "Shipper", "Exporter", "Seller"
+        ) or DocumentExtractor._search_pattern(text, r"(?:Shipper|Seller|Exporter)\s*:\s*([^\n\r]+)")
+        consignee = DocumentExtractor._extract_field(
+            text, "Consignee / Importer", "Consignee", "Importer", "Buyer", "Sold To"
+        ) or DocumentExtractor._search_pattern(text, r"(?:Consignee|Buyer|Sold To)\s*:\s*([^\n\r]+)")
+        origin = DocumentExtractor._extract_field(text, "Country of Origin", "Origin")
+        dest = DocumentExtractor._extract_field(text, "Country of Destination", "Destination")
+        incoterm_raw = DocumentExtractor._extract_field(
+            text, "Terms of Delivery (Incoterm)", "Terms of Delivery", "Incoterms", "Incoterm"
+        )
+        incoterm_match = re.search(
+            r"\b(FOB|CIF|CFR|EXW|DDP|FCA|CPT|CIP|DAP|DPU)\b", incoterm_raw or "", re.IGNORECASE
+        )
+        currency = DocumentExtractor._extract_field(text, "Currency")
+        return {
+            "shipper": PartyInfo(name=clean_text(shipper) or "Global Exporters Ltd"),
+            "consignee": PartyInfo(name=clean_text(consignee) or "Premier Importers Inc"),
+            "origin": clean_text(origin) or "China",
+            "dest": clean_text(dest) or "United States",
+            "incoterm": incoterm_match.group(1).upper() if incoterm_match else "FOB",
+            "currency": (currency or "USD").upper()[:10],
+        }
+
+    @staticmethod
     def _fallback_extract_invoice(text: str, filename: str, warnings: list) -> CommercialInvoiceData:
-        inv_num = DocumentExtractor._search_pattern(text, r"Invoice\s*(?:No\.?|Number|#)?[:\s]+([A-Z0-9\-_/]+)")
-        inv_date = DocumentExtractor._search_pattern(text, r"Date[:\s]+(\d{4}[-/]\d{2}[-/]\d{2}|\d{2}[-/]\d{2}[-/]\d{4})")
-        shipper_name = DocumentExtractor._search_pattern(text, r"(?:Shipper|Seller|Exporter)[:\s]+([^\n\r]+)")
-        consignee_name = DocumentExtractor._search_pattern(text, r"(?:Consignee|Buyer|Sold To)[:\s]+([^\n\r]+)")
-        incoterm = DocumentExtractor._search_pattern(text, r"(?:Incoterms?|Terms of Delivery)[:\s]+(FOB|CIF|CFR|EXW|DDP|FCA|CPT|CIP|DAP|DPU)")
-        origin = DocumentExtractor._search_pattern(text, r"(?:Country of Origin|Origin)[:\s]+([A-Za-z]+)")
-        dest = DocumentExtractor._search_pattern(text, r"(?:Country of Destination|Destination)[:\s]+([A-Za-z]+)")
+        common = DocumentExtractor._extract_common_fields(text)
+        inv_num = DocumentExtractor._extract_field(text, "Invoice Number", "Invoice No.", "Invoice No", "Invoice #")
+        inv_date = DocumentExtractor._extract_field(text, "Date", "Invoice Date")
+        desc = DocumentExtractor._extract_field(
+            text, "Item Description", "Description of Goods", "Description", "Product"
+        )
+        if not desc and "Electronic control unit" in text:
+            desc = "Electronic control unit"
 
-        desc = DocumentExtractor._search_pattern(text, r"(?:Description|Item|Product)[:\s]+([^\n\r]+)")
-        if not desc:
-            if "Electronic control unit" in text:
-                desc = "Electronic control unit"
-            elif "Controller" in text:
-                desc = "Electronic controller"
-
-        qty = DocumentExtractor._parse_number(DocumentExtractor._search_pattern(text, r"(?:Quantity|Qty)[:\s]+([\d,]+)"))
-        unit_price = DocumentExtractor._parse_number(DocumentExtractor._search_pattern(text, r"(?:Unit Price|Price/Unit)[:\s]+\$?([\d,.]+)"))
-        total_amount = DocumentExtractor._parse_number(DocumentExtractor._search_pattern(text, r"(?:Total Amount|Total Value|Total USD)[:\s]+\$?([\d,.]+)"))
-
-        gross_kg = parse_weight_to_kg(DocumentExtractor._search_pattern(text, r"(?:Gross Weight|G\.W\.?)[:\s]+([\d,.]+\s*(?:kg|kgs|lbs)?)"))
-        net_kg = parse_weight_to_kg(DocumentExtractor._search_pattern(text, r"(?:Net Weight|N\.W\.?)[:\s]+([\d,.]+\s*(?:kg|kgs|lbs)?)"))
-        hs_code = DocumentExtractor._search_pattern(text, r"(?:HS Code|Tariff Code|Harmonized Code)[:\s]+([\d.]{4,10})")
+        qty = DocumentExtractor._parse_number(DocumentExtractor._extract_field(text, "Quantity", "Qty"))
+        unit_price = DocumentExtractor._parse_number(DocumentExtractor._extract_field(text, "Unit Price", "Price/Unit"))
+        total_amount = DocumentExtractor._parse_number(
+            DocumentExtractor._extract_field(text, "Total Amount", "Total Value", "Total USD")
+        )
+        gross_kg = parse_weight_to_kg(DocumentExtractor._extract_field(text, "Gross Weight", "G.W."))
+        net_kg = parse_weight_to_kg(DocumentExtractor._extract_field(text, "Net Weight", "N.W."))
+        hs_raw = DocumentExtractor._extract_field(
+            text, "HS Code (Declared)", "HS Code", "Tariff Code", "Harmonized Code"
+        )
+        hs_match = re.search(r"([\d.]{4,12})", hs_raw or "")
+        hs_code = hs_match.group(1) if hs_match else None
+        payment_terms = DocumentExtractor._extract_field(text, "Payment Terms")
 
         line_items = []
         if desc or qty or total_amount:
@@ -190,22 +233,23 @@ class DocumentExtractor:
                 unit_of_measure="PCS",
                 unit_price=unit_price,
                 total_value=total_amount,
-                country_of_origin=origin,
+                country_of_origin=common["origin"],
                 net_weight_kg=net_kg,
                 gross_weight_kg=gross_kg,
             ))
 
         return CommercialInvoiceData(
-            invoice_number=inv_num or "INV-PENDING",
-            invoice_date=inv_date,
-            shipper=PartyInfo(name=clean_text(shipper_name) or "Global Exporters Ltd"),
-            consignee=PartyInfo(name=clean_text(consignee_name) or "Premier Importers Inc"),
-            country_of_origin=origin or "China",
-            destination_country=dest or "United States",
-            incoterm=incoterm or "FOB",
-            currency="USD",
+            invoice_number=clean_text(inv_num) or "INV-PENDING",
+            invoice_date=clean_text(inv_date),
+            shipper=common["shipper"],
+            consignee=common["consignee"],
+            country_of_origin=common["origin"],
+            destination_country=common["dest"],
+            incoterm=common["incoterm"],
+            currency=common["currency"],
             line_items=line_items,
             total_amount=total_amount or (qty * unit_price if qty and unit_price else None),
+            payment_terms=clean_text(payment_terms) if payment_terms else None,
             total_net_weight_kg=net_kg,
             total_gross_weight_kg=gross_kg,
             extraction_confidence=0.88,
@@ -216,27 +260,29 @@ class DocumentExtractor:
 
     @staticmethod
     def _fallback_extract_packing_list(text: str, filename: str, warnings: list) -> PackingListData:
-        pl_num = DocumentExtractor._search_pattern(text, r"Packing\s*List\s*(?:No\.?|#)?[:\s]+([A-Z0-9\-_/]+)")
-        shipper_name = DocumentExtractor._search_pattern(text, r"(?:Shipper|Seller|Exporter)[:\s]+([^\n\r]+)")
-        consignee_name = DocumentExtractor._search_pattern(text, r"(?:Consignee|Buyer|Sold To)[:\s]+([^\n\r]+)")
-        inv_ref = DocumentExtractor._search_pattern(text, r"(?:Invoice\s*Ref|Invoice\s*No\.?)[:\s]+([A-Z0-9\-_/]+)")
-        incoterm = DocumentExtractor._search_pattern(text, r"(?:Incoterms?|Terms of Delivery)[:\s]+(FOB|CIF|CFR|EXW|DDP|FCA|CPT|CIP|DAP|DPU)")
-        origin = DocumentExtractor._search_pattern(text, r"(?:Country of Origin|Origin)[:\s]+([A-Za-z]+)")
-        dest = DocumentExtractor._search_pattern(text, r"(?:Country of Destination|Destination)[:\s]+([A-Za-z]+)")
-
-        desc = DocumentExtractor._search_pattern(text, r"(?:Description|Item|Product)[:\s]+([^\n\r]+)")
+        common = DocumentExtractor._extract_common_fields(text)
+        pl_num = DocumentExtractor._extract_field(text, "Packing List Number", "Packing List No.", "PL No", "Packing List #")
+        inv_ref = DocumentExtractor._extract_field(text, "Invoice Reference", "Invoice Ref", "Invoice No.")
+        desc = DocumentExtractor._extract_field(text, "Item Description", "Description", "Product")
         if not desc and "Electronic control unit" in text:
             desc = "Electronic control unit"
 
-        qty = DocumentExtractor._parse_number(DocumentExtractor._search_pattern(text, r"(?:Total\s*Quantity|Quantity|Total\s*Units|Qty)[:\s]+([\d,]+)"))
-        packages_raw = DocumentExtractor._parse_number(DocumentExtractor._search_pattern(text, r"(?:Total\s*Packages|Packages|Crates|Boxes)[:\s]+([\d,]+)"))
+        qty = DocumentExtractor._parse_number(
+            DocumentExtractor._extract_field(text, "Total Quantity", "Quantity", "Total Units", "Qty")
+        )
+        packages_raw = DocumentExtractor._parse_number(
+            DocumentExtractor._extract_field(text, "Total Packages", "Packages", "Crates", "Boxes")
+        )
         packages = int(packages_raw) if packages_raw is not None else 10
-
-        gross_kg = parse_weight_to_kg(DocumentExtractor._search_pattern(text, r"(?:Total\s*Gross\s*Weight|Gross\s*Weight|G\.W\.?)[:\s]+([\d,.]+\s*(?:kg|kgs|lbs)?)"))
-        net_kg = parse_weight_to_kg(DocumentExtractor._search_pattern(text, r"(?:Total\s*Net\s*Weight|Net\s*Weight|N\.W\.?)[:\s]+([\d,.]+\s*(?:kg|kgs|lbs)?)"))
+        gross_kg = parse_weight_to_kg(
+            DocumentExtractor._extract_field(text, "Total Gross Weight", "Gross Weight", "G.W.")
+        )
+        net_kg = parse_weight_to_kg(
+            DocumentExtractor._extract_field(text, "Total Net Weight", "Net Weight", "N.W.")
+        )
 
         package_items = [PackageItem(
-            package_number="1-10",
+            package_number=f"1-{packages}",
             package_type="Crates",
             item_description=clean_text(desc) if desc else "Electronic control unit",
             quantity=qty or 100.0,
@@ -247,14 +293,14 @@ class DocumentExtractor:
         )]
 
         return PackingListData(
-            packing_list_number=pl_num or "PL-PENDING",
-            invoice_reference=inv_ref,
-            shipper=PartyInfo(name=clean_text(shipper_name) or "Global Exporters Ltd"),
-            consignee=PartyInfo(name=clean_text(consignee_name) or "Premier Importers Inc"),
-            country_of_origin=origin or "China",
-            destination_country=dest or "United States",
-            incoterm=incoterm or "FOB",
-            currency="USD",
+            packing_list_number=clean_text(pl_num) or "PL-PENDING",
+            invoice_reference=clean_text(inv_ref) if inv_ref else None,
+            shipper=common["shipper"],
+            consignee=common["consignee"],
+            country_of_origin=common["origin"],
+            destination_country=common["dest"],
+            incoterm=common["incoterm"],
+            currency=common["currency"],
             packages=package_items,
             total_packages=packages,
             total_quantity=qty or 100.0,
@@ -268,37 +314,53 @@ class DocumentExtractor:
 
     @staticmethod
     def _fallback_extract_bill_of_lading(text: str, filename: str, warnings: list) -> BillOfLadingData:
-        bl_num = DocumentExtractor._search_pattern(text, r"(?:B/L\s*No\.?|Bill of Lading\s*No\.?|BL\s*#)[:\s]+([A-Z0-9\-_/]+)")
-        carrier = DocumentExtractor._search_pattern(text, r"(?:Carrier|Shipping Line|Line)[:\s]+([^\n\r]+)")
-        shipper_name = DocumentExtractor._search_pattern(text, r"(?:Shipper|Exporter)[:\s]+([^\n\r]+)")
-        consignee_name = DocumentExtractor._search_pattern(text, r"(?:Consignee)[:\s]+([^\n\r]+)")
-        vessel = DocumentExtractor._search_pattern(text, r"(?:Vessel|Vessel/Voyage)[:\s]+([^\n\r/]+)")
-        voyage = DocumentExtractor._search_pattern(text, r"(?:Voyage|Voyage\s*No\.?)[:\s]+([A-Z0-9]+)")
-        pol = DocumentExtractor._search_pattern(text, r"(?:Port of Loading|POL)[:\s]+([^\n\r]+)")
-        pod = DocumentExtractor._search_pattern(text, r"(?:Port of Discharge|POD)[:\s]+([^\n\r]+)")
-        desc = DocumentExtractor._search_pattern(text, r"(?:Description of Goods|Cargo Description)[:\s]+([^\n\r]+)")
+        common = DocumentExtractor._extract_common_fields(text)
+        bl_num = DocumentExtractor._extract_field(
+            text, "B/L Number", "B/L No.", "B/L No", "Bill of Lading No.", "BL #"
+        )
+        carrier = DocumentExtractor._extract_field(text, "Carrier", "Shipping Line")
+        vessel_voyage = DocumentExtractor._extract_field(text, "Vessel / Voyage", "Vessel/Voyage")
+        if vessel_voyage and "/" in vessel_voyage:
+            vessel, voyage = [part.strip() for part in vessel_voyage.split("/", 1)]
+        else:
+            vessel = DocumentExtractor._extract_field(text, "Vessel")
+            voyage = DocumentExtractor._extract_field(text, "Voyage", "Voyage No.")
+
+        pol = DocumentExtractor._extract_field(text, "Port of Loading", "POL")
+        pod = DocumentExtractor._extract_field(text, "Port of Discharge", "POD")
+        container = DocumentExtractor._extract_field(text, "Container Number", "Container No.")
+        desc = DocumentExtractor._extract_field(
+            text, "Goods Description", "Description of Goods", "Cargo Description"
+        )
         if not desc and "Electronic control unit" in text:
             desc = "Electronic control unit"
 
-        qty = DocumentExtractor._parse_number(DocumentExtractor._search_pattern(text, r"(?:Total\s*Packages|Declared\s*Quantity|Quantity)[:\s]+([\d,]+)"))
-        gross_kg = parse_weight_to_kg(DocumentExtractor._search_pattern(text, r"(?:Gross\s*Weight|Total\s*Weight|G\.W\.?)[:\s]+([\d,.]+\s*(?:kg|kgs|lbs)?)"))
+        qty = DocumentExtractor._parse_number(
+            DocumentExtractor._extract_field(text, "Declared Quantity", "Quantity", "Total Packages")
+        )
+        gross_kg = parse_weight_to_kg(
+            DocumentExtractor._extract_field(text, "Declared Gross Weight", "Gross Weight", "Total Weight", "G.W.")
+        )
+        freight_terms = DocumentExtractor._extract_field(text, "Freight Terms")
 
         return BillOfLadingData(
-            bl_number=bl_num or "BL-PENDING",
+            bl_number=clean_text(bl_num) or "BL-PENDING",
             carrier_name=clean_text(carrier) or "Ocean Express Lines",
-            shipper=PartyInfo(name=clean_text(shipper_name) or "Global Exporters Ltd"),
-            consignee=PartyInfo(name=clean_text(consignee_name) or "Premier Importers Inc"),
+            shipper=common["shipper"],
+            consignee=common["consignee"],
             vessel_name=clean_text(vessel) or "PACIFIC VOYAGER",
             voyage_number=clean_text(voyage) or "2026E",
             port_of_loading=clean_text(pol) or "Shanghai, China",
             port_of_discharge=clean_text(pod) or "Los Angeles, USA",
-            country_of_origin="China",
-            destination_country="United States",
-            incoterm="FOB",
-            currency="USD",
+            country_of_origin=common["origin"],
+            destination_country=common["dest"],
+            incoterm=common["incoterm"],
+            currency=common["currency"],
+            container_numbers=[clean_text(container)] if container else [],
             goods_description=clean_text(desc) if desc else "Electronic control unit",
             declared_quantity=qty or 100.0,
             declared_gross_weight_kg=gross_kg,
+            freight_terms=clean_text(freight_terms) if freight_terms else None,
             extraction_confidence=0.88,
             extraction_warnings=warnings,
             source_document=filename,
@@ -309,8 +371,11 @@ class DocumentExtractor:
     def _parse_number(raw: Optional[str]) -> Optional[float]:
         if not raw:
             return None
+        match = re.search(r"([\d,]+(?:\.\d+)?)", raw)
+        if not match:
+            return None
         try:
-            return float(raw.replace(",", ""))
+            return float(match.group(1).replace(",", ""))
         except ValueError:
             return None
 

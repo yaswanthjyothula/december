@@ -397,8 +397,9 @@ def test_supabase_database_adapter_mocked(monkeypatch):
                 return FakeResp(list(store["shipments"].values()))
             if method == "DELETE":
                 sid = params["shipment_id"].removeprefix("eq.")
+                remaining_logs = [l for l in store["audit_logs"] if l["shipment_id"] == sid]
+                assert remaining_logs == [], "audit_logs must be deleted before shipments for FK safety"
                 removed = store["shipments"].pop(sid, None)
-                store["audit_logs"] = [l for l in store["audit_logs"] if l["shipment_id"] != sid]
                 return FakeResp([removed] if removed else [])
         elif table == "audit_logs":
             if method == "POST":
@@ -407,6 +408,10 @@ def test_supabase_database_adapter_mocked(monkeypatch):
             if method == "GET":
                 sid = params["shipment_id"].removeprefix("eq.")
                 return FakeResp([l for l in store["audit_logs"] if l["shipment_id"] == sid])
+            if method == "DELETE":
+                sid = params["shipment_id"].removeprefix("eq.")
+                store["audit_logs"] = [l for l in store["audit_logs"] if l["shipment_id"] != sid]
+                return FakeResp([])
         raise AssertionError(f"Unexpected call: {method} {table}")
 
     monkeypatch.setattr(db, "is_supabase_active", lambda: True)
@@ -490,3 +495,36 @@ def test_approve_endpoint_json_and_demo_reset():
         json={"decision": "APPROVED", "reviewer_name": "Tester"},
     )
     assert r_missing.status_code == 404
+
+    r_resume_missing = client.post(
+        "/workflow/resume",
+        data={
+            "shipment_id": "shp_does_not_exist",
+            "decision": "APPROVED",
+            "reviewer_name": "Tester",
+        },
+    )
+    assert r_resume_missing.status_code == 404
+
+
+# ==========================================
+# 17. Offline Synthetic PDF Parsing Accuracy Test
+# ==========================================
+def test_offline_demo_extraction_and_clean_audit():
+    # Clean dossier must produce 0 false-positive discrepancies offline
+    r_clean = client.post("/demo/load-preset", data={"preset": "DEMO_B_CLEAN"})
+    assert r_clean.status_code == 200
+    clean_state = r_clean.json()["state"]
+    assert clean_state["audit_report"]["total_discrepancies"] == 0
+    inv_clean = clean_state["extracted_data"]["commercial_invoice"]
+    assert inv_clean["invoice_number"] == "INV-2026-4401"
+    assert "Bavaria Precision Instruments" in inv_clean["shipper"]["name"]
+    assert inv_clean["country_of_origin"] == "Germany"
+    assert inv_clean["line_items"][0]["hs_code_declared"] == "8537.10.90"
+
+    # Error dossier must report only the 180 kg Gross Weight discrepancy
+    r_err = client.post("/demo/load-preset", data={"preset": "DEMO_A_ERROR"})
+    assert r_err.status_code == 200
+    err_items = r_err.json()["state"]["audit_report"]["items"]
+    assert len(err_items) == 1
+    assert err_items[0]["field_name"] == "Gross Weight"

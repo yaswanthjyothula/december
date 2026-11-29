@@ -46,11 +46,11 @@ app = FastAPI(
     description="AI-Powered Trade Compliance & Customs Agent API"
 )
 
-# Enable CORS for frontend
+# Enable CORS for configured frontend origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Permits local React app on any port
-    allow_credentials=True,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials="*" not in settings.CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -308,8 +308,10 @@ def resume_agent_workflow(
         "selected_hs_code": selected_hs_code,
         "override_gross_weight_kg": override_gross_weight_kg
     }
-    final_state = TradeComplianceAgent.resume_with_human_decision(shipment_id, decision_dict)
-    return final_state
+    try:
+        return TradeComplianceAgent.resume_with_human_decision(shipment_id, decision_dict)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
 
 # ==========================================
 # 8. Human Approval & Rejection Endpoint
