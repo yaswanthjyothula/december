@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "dataset_type": "SYNTHETIC_TEST_DATASET",
+    "notice": "DEMONSTRATION AND HACKATHON TEST DATA ONLY. DO NOT USE FOR ACTUAL REGULATORY ENFORCEMENT OR PRODUCTION COMPLIANCE SCREENING.",
+    "simulated_sources": ["UN Security Council Consolidated Sample", "OFAC SDN Sample List"]
+  },
+  "embargoed_countries": [
+    {"code": "CU", "name": "Cuba", "program": "CUBA-SANCTIONS", "risk_level": "HIGH"},
+    {"code": "IR", "name": "Iran", "program": "IRAN-EO13846", "risk_level": "HIGH"},
+    {"code": "KP", "name": "North Korea", "program": "DPRK-UNSC", "risk_level": "HIGH"},
+    {"code": "SY", "name": "Syria", "program": "SYRIA-EO13582", "risk_level": "HIGH"}
+  ],
+  "sanctioned_entities": [
+    {
+      "id": "SYN-SDN-001",
+      "name": "Bad Actors Shipping & Freight Ltd",
+      "aliases": ["Bad Actors Marine", "Bad Actors Logistics Co", "BAS Freight"],
+      "country": "CY",
+      "address": "45 Coastal Avenue, Limassol, Cyprus",
+      "program": "TEST-ILLICIT-SHIPPING",
+      "reason": "Synthetic entity simulating designated front maritime operator engaging in clandestine cargo transshipment."
+    },
+    {
+      "id": "SYN-SDN-002",
+      "name": "Red Star Electronics Trading Pyongyang",
+      "aliases": ["Red Star Technology", "Pyongyang Semiconductor Syndicate"],
+      "country": "KP",
+      "address": "Industrial Zone 2, Pyongyang, North Korea",
+      "program": "DPRK-WMD-NONPROLIF",
+      "reason": "Synthetic entity simulating designated procurement firm for dual-use electronic controllers."
+    },
+    {
+      "id": "SYN-SDN-003",
+      "name": "Al-Fajr Shadow Logistics FZE",
+      "aliases": ["Al Fajr Cargo FZ", "Shadow Trans Line"],
+      "country": "AE",
+      "address": "Hamriyah Free Zone, Sharjah, UAE",
+      "program": "TEST-TERR-FINANCE",
+      "reason": "Synthetic record simulating illicit dual-use transshipment network."
+    },
+    {
+      "id": "SYN-SDN-004",
+      "name": "Crimea Maritime Trading Syndicate LLC",
+      "aliases": ["Black Sea Horizon Marine", "Crimea Trade Fleet"],
+      "country": "RU",
+      "address": "Port of Sevastopol, Crimea",
+      "program": "UKRAINE-EO13685",
+      "reason": "Synthetic record simulating sanctioned regional maritime carrier."
+    },
+    {
+      "id": "SYN-SDN-005",
+      "name": "Global Shadow Dual-Use Exports Corp",
+      "aliases": ["GSDU Exports", "Shadow Tech Procurement"],
+      "country": "PA",
+      "address": "Tower 1, Panama City, Panama",
+      "program": "TEST-COUNTER-PROLIFERATION",
+      "reason": "Synthetic front company simulating unauthorized diversion of electronic control components."
+    }
+  ]
+}

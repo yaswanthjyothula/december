@@ -1,0 +1,102 @@
+[
+  {
+    "hs_code": "8537.10",
+    "chapter": "85",
+    "heading": "8537",
+    "description": "Boards, panels, consoles, desks, cabinets and other bases, equipped with two or more apparatus of heading 8535 or 8536, for electric control or the distribution of electricity, for a voltage not exceeding 1,000 V",
+    "keywords": ["electronic control unit", "ecu", "control board", "engine control unit", "electronic module", "power steering control", "controller"],
+    "section_notes": "Section XVI: Machinery and mechanical appliances; electrical equipment",
+    "chapter_notes": "Chapter 85: Electrical machinery and equipment and parts thereof",
+    "trade_notes": "Commonly covers automotive Electronic Control Units (ECUs) controlling powertrain, steering, and braking functions."
+  },
+  {
+    "hs_code": "8708.29",
+    "chapter": "87",
+    "heading": "8708",
+    "description": "Parts and accessories of the motor vehicles of headings 8701 to 8705 - Other parts and accessories of bodies",
+    "keywords": ["automotive body parts", "vehicle body accessory", "chassis mounting", "body bracket"],
+    "section_notes": "Section XVII: Vehicles, aircraft, vessels and associated transport equipment",
+    "chapter_notes": "Chapter 87: Vehicles other than railway or tramway rolling-stock",
+    "trade_notes": "Applies to mechanical vehicle body parts. When an item possesses primary electrical/logic function, heading 8537 takes precedence under GRI 3(a)."
+  },
+  {
+    "hs_code": "8542.31",
+    "chapter": "85",
+    "heading": "8542",
+    "description": "Electronic integrated circuits - Processors and controllers, whether or not combined with memories, converters, logic circuits, amplifiers, clock and timing circuits",
+    "keywords": ["integrated circuit", "microprocessor", "microcontroller", "ic chip", "processor"],
+    "section_notes": "Section XVI: Electrical equipment",
+    "chapter_notes": "Chapter 85: Semiconductor devices and ICs",
+    "trade_notes": "Applies to raw monolithic or hybrid integrated circuit microchips prior to board assembly."
+  },
+  {
+    "hs_code": "8504.40",
+    "chapter": "85",
+    "heading": "8504",
+    "description": "Electrical transformers, static converters (for example, rectifiers) and inductors; other static converters",
+    "keywords": ["power supply", "inverter", "rectifier", "converter", "ac-dc converter", "dc-dc converter"],
+    "section_notes": "Section XVI: Electrical equipment",
+    "chapter_notes": "Chapter 85: Electrical machinery",
+    "trade_notes": "Includes power inverter modules and battery chargers for electric propulsion systems."
+  },
+  {
+    "hs_code": "8471.50",
+    "chapter": "84",
+    "heading": "8471",
+    "description": "Automatic data processing machines and units thereof - Processing units other than those of subheading 8471.41 or 8471.49",
+    "keywords": ["computer", "server", "industrial pc", "processing unit", "embedded computer"],
+    "section_notes": "Section XVI: Machinery and mechanical appliances",
+    "chapter_notes": "Chapter 84: Nuclear reactors, boilers, machinery and mechanical appliances",
+    "trade_notes": "Covers digital computers capable of executing user-programmable logical applications."
+  },
+  {
+    "hs_code": "8481.80",
+    "chapter": "84",
+    "heading": "8481",
+    "description": "Taps, cocks, valves and similar appliances for pipes, boiler shells, tanks, vats or the like - Other appliances",
+    "keywords": ["solenoid valve", "control valve", "hydraulic valve", "pneumatic valve"],
+    "section_notes": "Section XVI: Machinery and mechanical appliances",
+    "chapter_notes": "Chapter 84: Mechanical appliances and valves",
+    "trade_notes": "Covers electromechanical or electrohydraulic fluid valves, even if equipped with an electrical actuator."
+  },
+  {
+    "hs_code": "9031.80",
+    "chapter": "90",
+    "heading": "9031",
+    "description": "Measuring or checking instruments, appliances and machines, not specified or included elsewhere in this Chapter - Other instruments, appliances and machines",
+    "keywords": ["sensor assembly", "inspection instrument", "diagnostic tool", "test bench", "measuring sensor"],
+    "section_notes": "Section XVIII: Optical, measuring, checking, precision instruments",
+    "chapter_notes": "Chapter 90: Precision apparatus",
+    "trade_notes": "Includes non-electrical optical or multi-sensor electronic measuring apparatus."
+  },
+  {
+    "hs_code": "9032.89",
+    "chapter": "90",
+    "heading": "9032",
+    "description": "Automatic regulating or controlling instruments and apparatus - Other",
+    "keywords": ["thermostat", "automatic regulator", "temperature controller", "pressure regulator"],
+    "section_notes": "Section XVIII: Precision instruments",
+    "chapter_notes": "Chapter 90: Precision apparatus",
+    "trade_notes": "Covers feedback-loop regulators measuring a variable factor and actuating a correcting device."
+  },
+  {
+    "hs_code": "8528.52",
+    "chapter": "85",
+    "heading": "8528",
+    "description": "Monitors and projectors, not incorporating television reception apparatus - Capable of directly connecting to and designed for use with an automatic data processing machine",
+    "keywords": ["display unit", "lcd screen", "touchscreen monitor", "dashboard display", "tft panel"],
+    "section_notes": "Section XVI: Electrical equipment",
+    "chapter_notes": "Chapter 85: Audio and video equipment",
+    "trade_notes": "Includes vehicle heads-up and center-stack display panels."
+  },
+  {
+    "hs_code": "7318.15",
+    "chapter": "73",
+    "heading": "7318",
+    "description": "Screws, bolts, nuts, coach screws, screw hooks, rivets, cotters, cotter-pins, washers and similar articles, of iron or steel - Other screws and bolts",
+    "keywords": ["steel bolts", "hex screws", "industrial fasteners", "fastener", "mounting bolts"],
+    "section_notes": "Section XV: Base metals and articles of base metal",
+    "chapter_notes": "Chapter 73: Articles of iron or steel",
+    "trade_notes": "Standard threaded ferrous hardware fasteners."
+  }
+]
