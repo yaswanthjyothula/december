@@ -100,7 +100,9 @@ export default function ApprovalModal({
           <div className="p-4 bg-kz-surface-secondary border-2 border-kz-border-default rounded-md">
             <div className="text-[12px] font-semibold text-kz-text-secondary">Document audit</div>
             <div className={`text-[16px] font-semibold mt-1 ${audit?.has_discrepancies ? 'text-kz-yellow-700' : 'text-kz-green-700'}`}>
-              {audit?.has_discrepancies ? `${audit.total_discrepancies} discrepancy flagged` : 'All checks aligned'}
+              {audit?.has_discrepancies
+                ? `${audit.total_discrepancies} ${audit.total_discrepancies === 1 ? 'discrepancy' : 'discrepancies'} flagged`
+                : 'All checks aligned'}
             </div>
             {audit?.has_discrepancies && (
               <div className="text-[12px] text-kz-text-secondary mt-1">

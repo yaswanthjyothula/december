@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   AlertTriangle,
   UserCheck,
@@ -63,6 +63,15 @@ export default function DashboardView({
     }
     return shipments?.find((s) => s.shipment_id === quickInspectId) || null;
   }, [quickInspectId, activeShipment, shipments]);
+
+  useEffect(() => {
+    if (!inspectShipment) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setQuickInspectId(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [inspectShipment]);
 
   const handleDelete = async (e, shipmentId) => {
     e.stopPropagation();
@@ -261,16 +270,18 @@ export default function DashboardView({
                         </div>
                       </td>
 
-                      <td className="py-4 px-4 max-w-xs align-top">
-                        <div className="truncate font-semibold text-kz-text-primary">
+                      <td className="py-4 px-4 max-w-[220px] align-top">
+                        <div className="truncate font-semibold text-kz-text-primary" title={s.product_description || 'Electronic control unit'}>
                           {s.product_description || 'Electronic control unit'}
                         </div>
                         <div className="text-[12px] font-mono text-kz-text-secondary mt-0.5">HS 8537.10</div>
                       </td>
 
-                      <td className="py-4 px-4 align-top max-w-xs">
-                        <div className="truncate font-medium text-kz-text-primary">{s.shipper_name || 'Exporter'}</div>
-                        <div className="truncate text-[12px] text-kz-text-secondary mt-0.5">
+                      <td className="py-4 px-4 align-top max-w-[220px]">
+                        <div className="truncate font-medium text-kz-text-primary" title={s.shipper_name || 'Exporter'}>
+                          {s.shipper_name || 'Exporter'}
+                        </div>
+                        <div className="truncate text-[12px] text-kz-text-secondary mt-0.5" title={s.consignee_name || 'Importer'}>
                           to {s.consignee_name || 'Importer'}
                         </div>
                       </td>
@@ -382,10 +393,10 @@ export default function DashboardView({
                   <span className="text-kz-text-primary">Flagged discrepancies</span>
                   <span className="font-mono font-semibold tabular-nums text-kz-text-primary">{flaggedShipments}</span>
                 </div>
-                <div className="w-full bg-kz-gray-300 rounded-full h-2">
+                <div className="w-full bg-kz-gray-300 rounded-full h-2 overflow-hidden">
                   <div
-                    className="bg-kz-viz-unfavorable h-2 rounded-full transition-all"
-                    style={{ width: `${totalShipments > 0 ? (flaggedShipments / totalShipments) * 100 : 0}%` }}
+                    className="bg-kz-viz-unfavorable h-2 rounded-full w-full origin-left transition-transform duration-300 ease-[var(--ease-out)]"
+                    style={{ transform: `scaleX(${totalShipments > 0 ? flaggedShipments / totalShipments : 0})` }}
                   />
                 </div>
               </div>
@@ -395,10 +406,10 @@ export default function DashboardView({
                   <span className="text-kz-text-primary">Approved and cleared</span>
                   <span className="font-mono font-semibold tabular-nums text-kz-text-primary">{approvedCount}</span>
                 </div>
-                <div className="w-full bg-kz-gray-300 rounded-full h-2">
+                <div className="w-full bg-kz-gray-300 rounded-full h-2 overflow-hidden">
                   <div
-                    className="bg-kz-viz-favorable h-2 rounded-full transition-all"
-                    style={{ width: `${totalShipments > 0 ? (approvedCount / totalShipments) * 100 : 0}%` }}
+                    className="bg-kz-viz-favorable h-2 rounded-full w-full origin-left transition-transform duration-300 ease-[var(--ease-out)]"
+                    style={{ transform: `scaleX(${totalShipments > 0 ? approvedCount / totalShipments : 0})` }}
                   />
                 </div>
               </div>
@@ -408,10 +419,10 @@ export default function DashboardView({
                   <span className="text-kz-text-primary">Pending broker sign-off</span>
                   <span className="font-mono font-semibold tabular-nums text-kz-text-primary">{awaitingApproval}</span>
                 </div>
-                <div className="w-full bg-kz-gray-300 rounded-full h-2">
+                <div className="w-full bg-kz-gray-300 rounded-full h-2 overflow-hidden">
                   <div
-                    className="bg-kz-warning h-2 rounded-full transition-all"
-                    style={{ width: `${totalShipments > 0 ? (awaitingApproval / totalShipments) * 100 : 0}%` }}
+                    className="bg-kz-warning h-2 rounded-full w-full origin-left transition-transform duration-300 ease-[var(--ease-out)]"
+                    style={{ transform: `scaleX(${totalShipments > 0 ? awaitingApproval / totalShipments : 0})` }}
                   />
                 </div>
               </div>
@@ -494,12 +505,16 @@ export default function DashboardView({
 
       {/* Kaizen Modal (rounded-lg, p-8, backdrop blur 2px) */}
       {inspectShipment && (
-        <div className="fixed inset-0 z-[1000] bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-[1000] bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setQuickInspectId(null)}
+        >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="quick-inspect-title"
-            className="bg-kz-surface-primary rounded-lg p-8 max-w-[600px] w-full max-h-[90vh] overflow-y-auto shadow-xl border border-kz-border-default"
+            onClick={(e) => e.stopPropagation()}
+            className="kz-modal-enter kz-modal-scroll bg-kz-surface-primary rounded-lg p-8 max-w-[600px] w-full max-h-[90dvh] overflow-y-auto shadow-xl border border-kz-border-default"
           >
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-kz-border-default">
               <div>
@@ -576,7 +591,10 @@ export default function DashboardView({
                 <div className="bg-kz-red-100 border-2 border-kz-red-500 rounded-md p-4">
                   <div className="font-semibold text-kz-red-700 flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-kz-red-500 shrink-0" />
-                    <span>{inspectShipment.discrepancy_count} discrepancy flagged during audit</span>
+                    <span>
+                      {inspectShipment.discrepancy_count}{' '}
+                      {inspectShipment.discrepancy_count === 1 ? 'discrepancy' : 'discrepancies'} flagged during audit
+                    </span>
                   </div>
                   <p className="text-kz-text-primary leading-relaxed mt-1 text-[13px]">
                     Open the triangulation matrix to compare values across documents before broker sign-off.

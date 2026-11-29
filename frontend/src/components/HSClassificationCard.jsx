@@ -26,7 +26,9 @@ export default function HSClassificationCard({ hsResult, onSelectCode, onNavigat
     );
   }
 
-  const confidencePercent = Math.round((hsResult.confidence_score || 0) * 100);
+  const confidencePercent = Number.isFinite(hsResult.confidence_score)
+    ? Math.round(hsResult.confidence_score * 100)
+    : 0;
 
   const handleSelectCandidate = (code) => {
     setSelectedCode(code);

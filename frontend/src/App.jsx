@@ -171,7 +171,7 @@ export default function App() {
       {toastMessage && (
         <div
           role="status"
-          className={`fixed bottom-6 right-6 z-[1000] flex items-center justify-between gap-3 p-4 min-h-[48px] max-w-md rounded-md border-2 shadow-md text-[14px] leading-5 ${
+          className={`kz-toast-enter fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] right-6 z-[1000] flex items-center justify-between gap-3 p-4 min-h-[48px] max-w-md rounded-md border-2 shadow-md text-[14px] leading-5 ${
             toastMessage.type === 'error'
               ? 'bg-kz-red-100 text-kz-red-700 border-kz-red-500'
               : 'bg-kz-green-100 text-kz-green-700 border-kz-green-500'
@@ -209,13 +209,13 @@ export default function App() {
         {/* Kaizen Card Context Bar for Active Dossier */}
         {isDossierTab && activeShipment && (
           <div className="mb-6 bg-kz-surface-primary border-2 border-kz-border-default rounded-md px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[14px]">
-              <div>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[14px] min-w-0">
+              <div className="shrink-0">
                 <span className="text-kz-text-secondary mr-2">Dossier</span>
                 <span className="font-mono font-semibold text-kz-text-primary">{activeShipment.shipment_id}</span>
               </div>
-              <div className="hidden sm:block h-4 w-px bg-kz-border-default" />
-              <div className="truncate max-w-md">
+              <div className="hidden sm:block h-4 w-px bg-kz-border-default shrink-0" />
+              <div className="truncate max-w-md min-w-0" title={activeShipment.product_description || activeShipment.extracted_data?.commercial_invoice?.line_items?.[0]?.description || 'Electronic control unit'}>
                 <span className="text-kz-text-secondary mr-2">Goods</span>
                 <span className="font-semibold text-kz-text-primary">
                   {activeShipment.product_description ||

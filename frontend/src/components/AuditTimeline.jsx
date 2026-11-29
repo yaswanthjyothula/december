@@ -125,7 +125,7 @@ export default function AuditTimeline({ auditLogs }) {
                   {log.metadata && Object.keys(log.metadata).length > 0 && (
                     <div className="mt-3 pt-2.5 border-t border-kz-border-default flex flex-wrap gap-2 text-[12px] font-mono text-kz-text-secondary">
                       {Object.entries(log.metadata).map(([k, v]) => (
-                        <span key={k} className="bg-kz-surface-primary px-2.5 py-0.5 rounded-sm border border-kz-border-default">
+                        <span key={k} className="bg-kz-surface-primary px-2.5 py-0.5 rounded-sm border border-kz-border-default [overflow-wrap:anywhere]">
                           {k}: <strong className="text-kz-text-primary">{String(v)}</strong>
                         </span>
                       ))}

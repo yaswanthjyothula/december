@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  /* Kaizen Color Tokens */
   --kz-color-primary: #844587;
   --kz-color-primary-hover: #5f3361;
   --kz-color-primary-active: #4a234d;
@@ -26,15 +27,40 @@
 
   --kz-border-default: #e1e2ea;
   --kz-border-focus: #0168b3;
+
+  /* Emil Kowalski Design Engineering Easing Tokens */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @layer base {
   html {
     color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
   }
 
   body {
     @apply bg-kz-surface-secondary text-kz-text-primary font-sans antialiased;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button,
+  [role="button"] {
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 140ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+
+  button:active:not(:disabled),
+  [role="button"]:active:not([aria-disabled="true"]) {
+    transform: scale(0.97);
   }
 
   button:focus-visible,
@@ -47,8 +73,60 @@
   }
 }
 
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.kz-modal-scroll {
+  overscroll-behavior: contain;
+}
+
+/* Modal & Toast Entrances (GPU-only transform + opacity, never scale(0)) */
+@keyframes kzModalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes kzToastEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.kz-modal-enter {
+  animation: kzModalEnter 200ms var(--ease-out) both;
+}
+
+.kz-toast-enter {
+  animation: kzToastEnter 220ms var(--ease-out) both;
+}
+
+@keyframes kzFadeOnly {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 ::-webkit-scrollbar {
@@ -67,9 +145,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .kz-modal-enter,
+  .kz-toast-enter {
+    animation-name: kzFadeOnly;
+  }
+
+  button:active:not(:disabled),
+  [role="button"]:active:not([aria-disabled="true"]) {
+    transform: none;
+  }
+
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

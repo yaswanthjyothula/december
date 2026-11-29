@@ -198,7 +198,7 @@ export default function UploadView({
                   <div className="flex items-center gap-2 min-w-0">
                     <FileText className="w-4 h-4 text-kz-primary shrink-0" />
                     <div className="min-w-0">
-                      <span className="text-[13px] font-mono font-medium text-kz-text-primary truncate block">
+                      <span className="text-[13px] font-mono font-medium text-kz-text-primary truncate block" title={card.file.name}>
                         {card.file.name}
                       </span>
                       <span className="text-[12px] text-kz-text-secondary font-mono tabular-nums">
