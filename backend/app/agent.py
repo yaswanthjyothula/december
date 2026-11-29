@@ -293,6 +293,17 @@ class TradeComplianceAgent:
         shipper = (inv.shipper.name if inv and inv.shipper else None) or "Global Exporters"
         consignee = (inv.consignee.name if inv and inv.consignee else None) or "Premier Importers"
 
+        # Ensure parent shipment row exists before nodes append audit_logs (FK integrity in Postgres)
+        if not get_shipment(shipment_id):
+            save_shipment({
+                "shipment_id": shipment_id,
+                "status": "PROCESSING",
+                "current_node": "Document Auditor",
+                "product_description": desc,
+                "shipper_name": shipper,
+                "consignee_name": consignee,
+            })
+
         initial_state: ComplianceAgentState = {
             "shipment_id": shipment_id,
             "status": "PROCESSING",

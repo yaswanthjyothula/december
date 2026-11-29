@@ -22,6 +22,7 @@ import {
 } from './api';
 
 import { AlertTriangle, CheckCircle, Eye, X } from 'lucide-react';
+import { DOCUMENT_TYPES } from './constants/documents';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState('dashboard');
@@ -62,16 +63,22 @@ export default function App() {
     try {
       const data = await getShipments();
       setShipments(data);
-      if (data && data.length > 0 && !selectedShipmentId) {
-        setSelectedShipmentId(data[0].shipment_id);
-      }
+      setSelectedShipmentId((prev) => {
+        if (!data || data.length === 0) return null;
+        if (prev && data.some((s) => s.shipment_id === prev)) return prev;
+        return data[0].shipment_id;
+      });
     } catch (err) {
       console.error('Error fetching shipments:', err);
     }
   };
 
   useEffect(() => {
-    if (!selectedShipmentId) return;
+    if (!selectedShipmentId) {
+      setActiveShipment(null);
+      setAuditLogs([]);
+      return;
+    }
 
     const loadActiveShipment = async () => {
       try {
@@ -93,6 +100,12 @@ export default function App() {
       const res = await loadDemoPreset(presetName);
       await fetchShipments();
       setSelectedShipmentId(res.shipment_id);
+      const [details, logs] = await Promise.all([
+        getShipmentDetails(res.shipment_id),
+        getAuditTrail(res.shipment_id)
+      ]);
+      setActiveShipment(details);
+      setAuditLogs(logs);
       setCurrentTab('analysis');
       showToast(
         presetName === 'DEMO_A_ERROR'
@@ -241,31 +254,17 @@ export default function App() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {['invoice', 'packing_list', 'bill_of_lading'].map((docKey) => {
-                const label =
-                  docKey === 'invoice'
-                    ? 'Invoice PDF'
-                    : docKey === 'packing_list'
-                    ? 'Packing list PDF'
-                    : 'Bill of Lading PDF';
-                const title =
-                  docKey === 'invoice'
-                    ? 'Commercial Invoice'
-                    : docKey === 'packing_list'
-                    ? 'Packing List'
-                    : 'Bill of Lading';
-                return (
-                  <button
-                    key={docKey}
-                    type="button"
-                    onClick={() => handlePreviewDocument(docKey, title, activeShipment.shipment_id)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium text-kz-text-primary bg-kz-surface-primary hover:border-kz-primary hover:text-kz-primary active:bg-kz-purple-100 border-2 border-kz-border-default rounded-md transition-colors"
-                  >
-                    <Eye className="w-4 h-4" />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
+              {DOCUMENT_TYPES.map((doc) => (
+                <button
+                  key={doc.id}
+                  type="button"
+                  onClick={() => handlePreviewDocument(doc.id, doc.title, activeShipment.shipment_id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium text-kz-text-primary bg-kz-surface-primary hover:border-kz-primary hover:text-kz-primary active:bg-kz-purple-100 border-2 border-kz-border-default rounded-md transition-colors"
+                >
+                  <Eye className="w-4 h-4" />
+                  <span>{doc.shortLabel} PDF</span>
+                </button>
+              ))}
             </div>
           </div>
         )}

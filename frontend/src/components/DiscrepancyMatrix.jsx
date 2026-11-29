@@ -6,6 +6,7 @@ import {
   Filter,
   Eye
 } from 'lucide-react';
+import { DOCUMENT_TYPES } from '../constants/documents';
 
 export default function DiscrepancyMatrix({ shipment, onNavigate, onPreviewDocument }) {
   const [filterOnlyMismatches, setFilterOnlyMismatches] = useState(false);
@@ -151,19 +152,15 @@ export default function DiscrepancyMatrix({ shipment, onNavigate, onPreviewDocum
 
           {onPreviewDocument && (
             <div className="flex items-center gap-2 pl-2 border-l border-kz-border-default">
-              {[
-                ['invoice', 'Commercial Invoice', 'Invoice'],
-                ['packing_list', 'Packing List', 'Packing list'],
-                ['bill_of_lading', 'Bill of Lading', 'B/L']
-              ].map(([docType, title, label]) => (
+              {DOCUMENT_TYPES.map((doc) => (
                 <button
-                  key={docType}
+                  key={doc.id}
                   type="button"
-                  onClick={() => onPreviewDocument(docType, title)}
+                  onClick={() => onPreviewDocument(doc.id, doc.title)}
                   className="bg-kz-surface-primary hover:border-kz-primary hover:text-kz-primary active:bg-kz-purple-100 text-kz-text-primary font-medium text-[13px] px-3 py-2 rounded-md border-2 border-kz-border-default transition-colors inline-flex items-center gap-1.5"
                 >
                   <Eye className="w-3.5 h-3.5" />
-                  <span>{label}</span>
+                  <span>{doc.shortLabel}</span>
                 </button>
               ))}
             </div>

@@ -11,6 +11,7 @@ import {
   Plus
 } from 'lucide-react';
 import { uploadDocuments, runWorkflow, getSamplePDFUrl } from '../api';
+import { DOCUMENT_TYPES } from '../constants/documents';
 
 export default function UploadView({
   onShipmentCreated,
@@ -85,29 +86,16 @@ export default function UploadView({
     }
   };
 
-  const uploadCards = [
-    {
-      id: 'invoice',
-      title: 'Commercial Invoice',
-      description: 'Line items, declared valuation, seller, buyer, Incoterms, and gross weight.',
-      file: invoiceFile,
-      setFile: setInvoiceFile
-    },
-    {
-      id: 'packing_list',
-      title: 'Packing List',
-      description: 'Package count, tare and net weights, dimensions, and total gross mass.',
-      file: packingListFile,
-      setFile: setPackingListFile
-    },
-    {
-      id: 'bill_of_lading',
-      title: 'Bill of Lading (B/L)',
-      description: 'Carrier contract, container number, vessel voyage, discharge port, and manifested weight.',
-      file: billOfLadingFile,
-      setFile: setBillOfLadingFile
-    }
-  ];
+  const fileStateByType = {
+    invoice: [invoiceFile, setInvoiceFile],
+    packing_list: [packingListFile, setPackingListFile],
+    bill_of_lading: [billOfLadingFile, setBillOfLadingFile]
+  };
+  const uploadCards = DOCUMENT_TYPES.map((doc) => ({
+    ...doc,
+    file: fileStateByType[doc.id][0],
+    setFile: fileStateByType[doc.id][1]
+  }));
 
   const filesCount = [invoiceFile, packingListFile, billOfLadingFile].filter(Boolean).length;
 

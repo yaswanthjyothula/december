@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   AlertTriangle,
   UserCheck,
@@ -14,6 +14,8 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { deleteShipment } from '../api';
+import { DOCUMENT_TYPES } from '../constants/documents';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export default function DashboardView({
   shipments,
@@ -64,14 +66,7 @@ export default function DashboardView({
     return shipments?.find((s) => s.shipment_id === quickInspectId) || null;
   }, [quickInspectId, activeShipment, shipments]);
 
-  useEffect(() => {
-    if (!inspectShipment) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setQuickInspectId(null);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [inspectShipment]);
+  useEscapeKey(Boolean(inspectShipment), () => setQuickInspectId(null));
 
   const handleDelete = async (e, shipmentId) => {
     e.stopPropagation();
@@ -132,43 +127,24 @@ export default function DashboardView({
 
       {/* KPI Summary Cards */}
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div className="bg-kz-surface-primary border-2 border-kz-border-default rounded-md p-4">
-          <div className="text-[14px] font-semibold text-kz-text-secondary">Shipments</div>
-          <div className="text-[28px] leading-[36px] font-semibold text-kz-text-primary tabular-nums mt-1">
-            {totalShipments}
+        {[
+          { label: 'Shipments', value: totalShipments, tone: 'text-kz-text-primary', sub: 'Tri-document dossiers' },
+          { label: 'Discrepancies', value: discrepanciesDetected, tone: 'text-kz-red-600', sub: 'Weight & party checks' },
+          { label: 'Pending sign-off', value: awaitingApproval, tone: 'text-kz-yellow-700', sub: 'Held at approval gate' },
+          { label: 'Cleared XML', value: approvedCount, tone: 'text-kz-green-600', sub: 'Declarations unlocked' },
+          { label: 'Sanctions check', value: '100%', tone: 'text-kz-blue-500', sub: 'UN & OFAC test list', span: 'col-span-2 sm:col-span-1' }
+        ].map((kpi) => (
+          <div
+            key={kpi.label}
+            className={`bg-kz-surface-primary border-2 border-kz-border-default rounded-md p-4 ${kpi.span || ''}`}
+          >
+            <div className="text-[14px] font-semibold text-kz-text-secondary">{kpi.label}</div>
+            <div className={`text-[28px] leading-[36px] font-semibold ${kpi.tone} tabular-nums mt-1`}>
+              {kpi.value}
+            </div>
+            <div className="text-[12px] text-kz-text-secondary mt-1">{kpi.sub}</div>
           </div>
-          <div className="text-[12px] text-kz-text-secondary mt-1">Tri-document dossiers</div>
-        </div>
-
-        <div className="bg-kz-surface-primary border-2 border-kz-border-default rounded-md p-4">
-          <div className="text-[14px] font-semibold text-kz-text-secondary">Discrepancies</div>
-          <div className="text-[28px] leading-[36px] font-semibold text-kz-red-600 tabular-nums mt-1">
-            {discrepanciesDetected}
-          </div>
-          <div className="text-[12px] text-kz-text-secondary mt-1">Weight & party checks</div>
-        </div>
-
-        <div className="bg-kz-surface-primary border-2 border-kz-border-default rounded-md p-4">
-          <div className="text-[14px] font-semibold text-kz-text-secondary">Pending sign-off</div>
-          <div className="text-[28px] leading-[36px] font-semibold text-kz-yellow-700 tabular-nums mt-1">
-            {awaitingApproval}
-          </div>
-          <div className="text-[12px] text-kz-text-secondary mt-1">Held at approval gate</div>
-        </div>
-
-        <div className="bg-kz-surface-primary border-2 border-kz-border-default rounded-md p-4">
-          <div className="text-[14px] font-semibold text-kz-text-secondary">Cleared XML</div>
-          <div className="text-[28px] leading-[36px] font-semibold text-kz-green-600 tabular-nums mt-1">
-            {approvedCount}
-          </div>
-          <div className="text-[12px] text-kz-text-secondary mt-1">Declarations unlocked</div>
-        </div>
-
-        <div className="bg-kz-surface-primary border-2 border-kz-border-default rounded-md p-4 col-span-2 sm:col-span-1">
-          <div className="text-[14px] font-semibold text-kz-text-secondary">Sanctions check</div>
-          <div className="text-[28px] leading-[36px] font-semibold text-kz-blue-500 tabular-nums mt-1">100%</div>
-          <div className="text-[12px] text-kz-text-secondary mt-1">UN & OFAC test list</div>
-        </div>
+        ))}
       </section>
 
       {/* Kaizen Table Container */}
@@ -388,44 +364,24 @@ export default function DashboardView({
               Risk distribution
             </h3>
             <div className="mt-4 space-y-4 text-[14px]">
-              <div>
-                <div className="flex justify-between mb-1.5">
-                  <span className="text-kz-text-primary">Flagged discrepancies</span>
-                  <span className="font-mono font-semibold tabular-nums text-kz-text-primary">{flaggedShipments}</span>
+              {[
+                { label: 'Flagged discrepancies', count: flaggedShipments, barClass: 'bg-kz-viz-unfavorable' },
+                { label: 'Approved and cleared', count: approvedCount, barClass: 'bg-kz-viz-favorable' },
+                { label: 'Pending broker sign-off', count: awaitingApproval, barClass: 'bg-kz-warning' }
+              ].map((bar) => (
+                <div key={bar.label}>
+                  <div className="flex justify-between mb-1.5">
+                    <span className="text-kz-text-primary">{bar.label}</span>
+                    <span className="font-mono font-semibold tabular-nums text-kz-text-primary">{bar.count}</span>
+                  </div>
+                  <div className="w-full bg-kz-gray-300 rounded-full h-2 overflow-hidden">
+                    <div
+                      className={`${bar.barClass} h-2 rounded-full w-full origin-left transition-transform duration-300 ease-[var(--ease-out)]`}
+                      style={{ transform: `scaleX(${totalShipments > 0 ? bar.count / totalShipments : 0})` }}
+                    />
+                  </div>
                 </div>
-                <div className="w-full bg-kz-gray-300 rounded-full h-2 overflow-hidden">
-                  <div
-                    className="bg-kz-viz-unfavorable h-2 rounded-full w-full origin-left transition-transform duration-300 ease-[var(--ease-out)]"
-                    style={{ transform: `scaleX(${totalShipments > 0 ? flaggedShipments / totalShipments : 0})` }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between mb-1.5">
-                  <span className="text-kz-text-primary">Approved and cleared</span>
-                  <span className="font-mono font-semibold tabular-nums text-kz-text-primary">{approvedCount}</span>
-                </div>
-                <div className="w-full bg-kz-gray-300 rounded-full h-2 overflow-hidden">
-                  <div
-                    className="bg-kz-viz-favorable h-2 rounded-full w-full origin-left transition-transform duration-300 ease-[var(--ease-out)]"
-                    style={{ transform: `scaleX(${totalShipments > 0 ? approvedCount / totalShipments : 0})` }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between mb-1.5">
-                  <span className="text-kz-text-primary">Pending broker sign-off</span>
-                  <span className="font-mono font-semibold tabular-nums text-kz-text-primary">{awaitingApproval}</span>
-                </div>
-                <div className="w-full bg-kz-gray-300 rounded-full h-2 overflow-hidden">
-                  <div
-                    className="bg-kz-warning h-2 rounded-full w-full origin-left transition-transform duration-300 ease-[var(--ease-out)]"
-                    style={{ transform: `scaleX(${totalShipments > 0 ? awaitingApproval / totalShipments : 0})` }}
-                  />
-                </div>
-              </div>
+              ))}
             </div>
           </div>
           <div className="mt-4 pt-3 border-t border-kz-border-default text-[12px] text-kz-text-secondary flex justify-between">
@@ -440,22 +396,17 @@ export default function DashboardView({
               Reconciliation tolerances
             </h3>
             <dl className="mt-3 divide-y divide-kz-border-default text-[14px]">
-              <div className="py-2.5 flex justify-between">
-                <dt className="text-kz-text-secondary">Gross mass variance</dt>
-                <dd className="font-mono font-semibold text-kz-text-primary tabular-nums">±0.5%</dd>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <dt className="text-kz-text-secondary">Unit quantity count</dt>
-                <dd className="font-mono font-semibold text-kz-text-primary">Exact match</dd>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <dt className="text-kz-text-secondary">Party token similarity</dt>
-                <dd className="font-mono font-semibold text-kz-text-primary tabular-nums">≥85%</dd>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <dt className="text-kz-text-secondary">Tariff standard</dt>
-                <dd className="font-mono font-semibold text-kz-text-primary">WCO GRI</dd>
-              </div>
+              {[
+                ['Gross mass variance', '±0.5%', true],
+                ['Unit quantity count', 'Exact match', false],
+                ['Party token similarity', '≥85%', true],
+                ['Tariff standard', 'WCO GRI', false]
+              ].map(([term, val, tabular]) => (
+                <div key={term} className="py-2.5 flex justify-between">
+                  <dt className="text-kz-text-secondary">{term}</dt>
+                  <dd className={`font-mono font-semibold text-kz-text-primary ${tabular ? 'tabular-nums' : ''}`}>{val}</dd>
+                </div>
+              ))}
             </dl>
           </div>
           <div className="mt-4 pt-3 border-t border-kz-border-default text-[12px] text-kz-text-secondary">
@@ -469,31 +420,26 @@ export default function DashboardView({
               Active maritime corridors
             </h3>
             <div className="mt-4 space-y-3 text-[14px]">
-              <div className="p-3 bg-kz-surface-secondary border border-kz-border-default rounded-md flex items-center justify-between gap-2">
-                <div>
-                  <div className="font-semibold text-kz-text-primary flex items-center gap-1.5">
-                    <Anchor className="w-4 h-4 text-kz-primary shrink-0" />
-                    <span>Yantian (CN) to Los Angeles (US)</span>
+              {[
+                { route: 'Yantian (CN) to Los Angeles (US)', voyage: 'PACIFIC VOYAGER / 2026E', iconClass: 'text-kz-primary' },
+                { route: 'Hamburg (DE) to New York (US)', voyage: 'ATLANTIC TRADER / 112W', iconClass: 'text-kz-blue-500' }
+              ].map((corridor) => (
+                <div
+                  key={corridor.route}
+                  className="p-3 bg-kz-surface-secondary border border-kz-border-default rounded-md flex items-center justify-between gap-2"
+                >
+                  <div>
+                    <div className="font-semibold text-kz-text-primary flex items-center gap-1.5">
+                      <Anchor className={`w-4 h-4 ${corridor.iconClass} shrink-0`} />
+                      <span>{corridor.route}</span>
+                    </div>
+                    <div className="text-[12px] text-kz-text-secondary mt-0.5 font-mono">{corridor.voyage}</div>
                   </div>
-                  <div className="text-[12px] text-kz-text-secondary mt-0.5 font-mono">PACIFIC VOYAGER / 2026E</div>
+                  <span className="text-[12px] font-mono text-kz-text-primary bg-white px-2 py-0.5 rounded-sm border border-kz-border-default">
+                    FOB USD
+                  </span>
                 </div>
-                <span className="text-[12px] font-mono text-kz-text-primary bg-white px-2 py-0.5 rounded-sm border border-kz-border-default">
-                  FOB USD
-                </span>
-              </div>
-
-              <div className="p-3 bg-kz-surface-secondary border border-kz-border-default rounded-md flex items-center justify-between gap-2">
-                <div>
-                  <div className="font-semibold text-kz-text-primary flex items-center gap-1.5">
-                    <Anchor className="w-4 h-4 text-kz-blue-500 shrink-0" />
-                    <span>Hamburg (DE) to New York (US)</span>
-                  </div>
-                  <div className="text-[12px] text-kz-text-secondary mt-0.5 font-mono">ATLANTIC TRADER / 112W</div>
-                </div>
-                <span className="text-[12px] font-mono text-kz-text-primary bg-white px-2 py-0.5 rounded-sm border border-kz-border-default">
-                  FOB USD
-                </span>
-              </div>
+              ))}
             </div>
           </div>
           <div className="mt-4 pt-3 border-t border-kz-border-default text-[12px] text-kz-text-secondary flex justify-between">
@@ -568,19 +514,15 @@ export default function DashboardView({
                 <div>
                   <div className="text-[14px] font-semibold text-kz-text-primary mb-2">Source shipping documents</div>
                   <div className="flex flex-wrap gap-2">
-                    {[
-                      ['invoice', 'Commercial Invoice'],
-                      ['packing_list', 'Packing List'],
-                      ['bill_of_lading', 'Bill of Lading']
-                    ].map(([docType, label]) => (
+                    {DOCUMENT_TYPES.map((doc) => (
                       <button
-                        key={docType}
+                        key={doc.id}
                         type="button"
-                        onClick={() => onPreviewDocument(docType, label, inspectShipment.shipment_id)}
+                        onClick={() => onPreviewDocument(doc.id, doc.title, inspectShipment.shipment_id)}
                         className="bg-kz-surface-primary border-2 border-kz-border-default hover:border-kz-primary hover:text-kz-primary text-kz-text-primary px-3 py-2 rounded-md font-medium text-[13px] inline-flex items-center gap-1.5 transition-colors"
                       >
                         <Eye className="w-4 h-4" />
-                        <span>{label}</span>
+                        <span>{doc.title}</span>
                       </button>
                     ))}
                   </div>

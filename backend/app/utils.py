@@ -15,58 +15,24 @@ def validate_pdf(file_path: Path) -> Tuple[bool, str]:
         return False, "File does not exist."
     if file_path.stat().st_size == 0:
         return False, "File is empty (0 bytes)."
-    
-    # Try pypdf first (pure Python, immune to Windows DLL policies)
-    try:
-        import pypdf
-        reader = pypdf.PdfReader(str(file_path))
-        page_count = len(reader.pages)
-        if page_count == 0:
-            return False, "PDF contains no pages."
-        return True, f"Valid PDF ({page_count} pages)."
-    except Exception:
-        pass
 
-    # Try PyMuPDF as fallback if present
     try:
-        import fitz
-        doc = fitz.open(str(file_path))
-        page_count = len(doc)
-        doc.close()
+        import pymupdf
+        with pymupdf.open(str(file_path)) as doc:
+            page_count = len(doc)
         if page_count == 0:
             return False, "PDF contains no pages."
         return True, f"Valid PDF ({page_count} pages)."
     except Exception as e:
-        return False, f"Invalid or corrupted PDF: {str(e)}"
+        return False, f"Invalid or corrupted PDF: {e}"
+
 
 def extract_text_from_pdf(file_path: Path) -> List[Tuple[int, str]]:
-    """
-    Extracts text per page from PDF using pure-Python pypdf or PyMuPDF.
-    Returns list of (page_number, text_content).
-    """
-    pages_text = []
-
-    # 1. Try pypdf (pure Python)
+    """Extracts text per page from a PDF using PyMuPDF as (page_number, text)."""
     try:
-        import pypdf
-        reader = pypdf.PdfReader(str(file_path))
-        for page_idx, page in enumerate(reader.pages):
-            text = page.extract_text() or ""
-            pages_text.append((page_idx + 1, text))
-        if pages_text:
-            return pages_text
-    except Exception:
-        pass
-
-    # 2. Try fitz (PyMuPDF)
-    try:
-        import fitz
-        doc = fitz.open(str(file_path))
-        for page_idx in range(len(doc)):
-            page = doc[page_idx]
-            text = page.get_text() or ""
-            pages_text.append((page_idx + 1, text))
-        doc.close()
+        import pymupdf
+        with pymupdf.open(str(file_path)) as doc:
+            pages_text = [(idx + 1, doc[idx].get_text() or "") for idx in range(len(doc))]
         if pages_text:
             return pages_text
     except Exception:

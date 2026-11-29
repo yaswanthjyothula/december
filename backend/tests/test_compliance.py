@@ -448,3 +448,45 @@ def test_supabase_database_adapter_mocked(monkeypatch):
     assert db.delete_shipment("shp_sb_1") is True
     assert db.get_shipment("shp_sb_1") is None
     assert db.get_audit_logs("shp_sb_1") == []
+
+
+# ==========================================
+# 16. POST /approve JSON Endpoint & Demo Reset Test
+# ==========================================
+def test_approve_endpoint_json_and_demo_reset():
+    # Load Demo A
+    r_demo = client.post("/demo/load-preset", data={"preset": "DEMO_A_ERROR"})
+    assert r_demo.status_code == 200
+    sid = r_demo.json()["shipment_id"]
+
+    # Approve via POST /approve?shipment_id=... with JSON payload (matching frontend api.js)
+    r_approve = client.post(
+        f"/approve?shipment_id={sid}",
+        json={
+            "decision": "APPROVED",
+            "reviewer_name": "Marcus Vance, Licensed Customs Broker",
+            "reviewer_role": "Licensed Customs Broker",
+            "notes": "Verified scale ticket",
+            "selected_hs_code": "8537.10",
+            "override_gross_weight_kg": 1420.0,
+        },
+    )
+    assert r_approve.status_code == 200
+    body = r_approve.json()
+    assert body["status"] == "APPROVED"
+    assert body["has_xml"] is True
+
+    # Reloading Demo A must reset approval_record and customs_xml cleanly
+    r_reload = client.post("/demo/load-preset", data={"preset": "DEMO_A_ERROR"})
+    assert r_reload.status_code == 200
+    detail = client.get(f"/shipments/{sid}").json()
+    assert detail["status"] == "AWAITING_APPROVAL"
+    assert detail["approval_record"] is None
+    assert detail["customs_xml"] is None
+
+    # Unknown shipment returns 404 instead of 500
+    r_missing = client.post(
+        "/approve?shipment_id=shp_does_not_exist",
+        json={"decision": "APPROVED", "reviewer_name": "Tester"},
+    )
+    assert r_missing.status_code == 404

@@ -168,44 +168,25 @@ export default function ApprovalModal({
                 Compliance determination
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setDecision('APPROVED')}
-                  className={`min-h-[44px] flex items-center justify-center gap-2 p-3 border-2 rounded-md text-[14px] font-semibold transition-colors ${
-                    decision === 'APPROVED'
-                      ? 'border-kz-green-500 bg-kz-green-100 text-kz-green-700'
-                      : 'border-kz-border-default bg-kz-surface-primary text-kz-text-primary hover:border-kz-gray-400'
-                  }`}
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Approve shipment</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setDecision('REJECTED')}
-                  className={`min-h-[44px] flex items-center justify-center gap-2 p-3 border-2 rounded-md text-[14px] font-semibold transition-colors ${
-                    decision === 'REJECTED'
-                      ? 'border-kz-red-500 bg-kz-red-100 text-kz-red-700'
-                      : 'border-kz-border-default bg-kz-surface-primary text-kz-text-primary hover:border-kz-gray-400'
-                  }`}
-                >
-                  <XCircle className="w-4 h-4" />
-                  <span>Reject shipment</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setDecision('CORRECTION_REQUESTED')}
-                  className={`min-h-[44px] flex items-center justify-center gap-2 p-3 border-2 rounded-md text-[14px] font-semibold transition-colors ${
-                    decision === 'CORRECTION_REQUESTED'
-                      ? 'border-kz-yellow-500 bg-kz-yellow-100 text-kz-yellow-700'
-                      : 'border-kz-border-default bg-kz-surface-primary text-kz-text-primary hover:border-kz-gray-400'
-                  }`}
-                >
-                  <RefreshCw className="w-4 h-4" />
-                  <span>Request amendment</span>
-                </button>
+                {[
+                  { id: 'APPROVED', label: 'Approve shipment', Icon: CheckCircle2, activeClass: 'border-kz-green-500 bg-kz-green-100 text-kz-green-700' },
+                  { id: 'REJECTED', label: 'Reject shipment', Icon: XCircle, activeClass: 'border-kz-red-500 bg-kz-red-100 text-kz-red-700' },
+                  { id: 'CORRECTION_REQUESTED', label: 'Request amendment', Icon: RefreshCw, activeClass: 'border-kz-yellow-500 bg-kz-yellow-100 text-kz-yellow-700' }
+                ].map(({ id, label, Icon, activeClass }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setDecision(id)}
+                    className={`min-h-[44px] flex items-center justify-center gap-2 p-3 border-2 rounded-md text-[14px] font-semibold transition-colors ${
+                      decision === id
+                        ? activeClass
+                        : 'border-kz-border-default bg-kz-surface-primary text-kz-text-primary hover:border-kz-gray-400'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span>{label}</span>
+                  </button>
+                ))}
               </div>
             </div>
 

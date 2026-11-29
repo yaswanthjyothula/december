@@ -1,16 +1,10 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { X, Download, ExternalLink, FileText } from 'lucide-react';
 import { getDocumentUrl } from '../api';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export default function PDFViewerModal({ shipmentId, docType, title, onClose }) {
-  useEffect(() => {
-    if (!shipmentId || !docType) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [shipmentId, docType, onClose]);
+  useEscapeKey(Boolean(shipmentId && docType), onClose);
 
   if (!shipmentId || !docType) return null;
 

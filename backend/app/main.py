@@ -3,9 +3,9 @@ import uuid
 import shutil
 from pathlib import Path
 from typing import Optional, List
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends, status
+from fastapi import FastAPI, UploadFile, File, Form, Query, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response, FileResponse
+from fastapi.responses import Response, FileResponse
 
 from backend.app.config import settings
 from backend.app.database import (
@@ -151,16 +151,21 @@ async def upload_documents(
 # 3. Extraction Endpoint
 # ==========================================
 
+def _resolve_doc_paths(files: dict) -> tuple[Optional[Path], Optional[Path], Optional[Path]]:
+    return (
+        Path(files["invoice"]) if "invoice" in files else None,
+        Path(files["packing_list"]) if "packing_list" in files else None,
+        Path(files["bill_of_lading"]) if "bill_of_lading" in files else None,
+    )
+
+
 @app.post("/extract", response_model=ShipmentExtractedData, tags=["AI Extraction"])
 def extract_documents(shipment_id: str = Form(...)):
     shipment = get_shipment(shipment_id)
     if not shipment:
         raise HTTPException(status_code=404, detail=f"Shipment {shipment_id} not found.")
 
-    files = shipment.get("files", {})
-    inv_p = Path(files["invoice"]) if "invoice" in files else None
-    pl_p = Path(files["packing_list"]) if "packing_list" in files else None
-    bl_p = Path(files["bill_of_lading"]) if "bill_of_lading" in files else None
+    inv_p, pl_p, bl_p = _resolve_doc_paths(shipment.get("files", {}))
 
     extracted = DocumentExtractor.extract_all(
         shipment_id=shipment_id,
@@ -278,10 +283,7 @@ def run_agent_workflow(shipment_id: str = Form(...)):
 
     # If extraction hasn't happened yet, run it
     if not shipment.get("extracted_data"):
-        files = shipment.get("files", {})
-        inv_p = Path(files["invoice"]) if "invoice" in files else None
-        pl_p = Path(files["packing_list"]) if "packing_list" in files else None
-        bl_p = Path(files["bill_of_lading"]) if "bill_of_lading" in files else None
+        inv_p, pl_p, bl_p = _resolve_doc_paths(shipment.get("files", {}))
         extracted_obj = DocumentExtractor.extract_all(shipment_id, inv_p, pl_p, bl_p)
     else:
         extracted_obj = ShipmentExtractedData(**shipment["extracted_data"])
@@ -314,8 +316,11 @@ def resume_agent_workflow(
 # ==========================================
 
 @app.post("/approve", tags=["Human Approval"])
-def submit_approval_decision(request: ApprovalDecisionRequest, shipment_id: str = Form(...)):
-    final_state = TradeComplianceAgent.resume_with_human_decision(shipment_id, request.model_dump())
+def submit_approval_decision(request: ApprovalDecisionRequest, shipment_id: str = Query(...)):
+    try:
+        final_state = TradeComplianceAgent.resume_with_human_decision(shipment_id, request.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
     return {
         "shipment_id": shipment_id,
         "decision": request.decision.value,
@@ -472,6 +477,9 @@ def load_demo_preset(preset: str = Form(...)):
 
     shipment_id = target["shipment_id"]
 
+    # Reset any previous demo run so audit logs and approval state start clean
+    delete_shipment(shipment_id)
+
     # Save to database
     save_shipment({
         "shipment_id": shipment_id,
@@ -481,10 +489,7 @@ def load_demo_preset(preset: str = Form(...)):
     })
 
     # Run extraction and initial pipeline
-    inv_p = Path(target["files"]["invoice"])
-    pl_p = Path(target["files"]["packing_list"])
-    bl_p = Path(target["files"]["bill_of_lading"])
-
+    inv_p, pl_p, bl_p = _resolve_doc_paths(target["files"])
     extracted = DocumentExtractor.extract_all(shipment_id, inv_p, pl_p, bl_p)
     pipeline_state = TradeComplianceAgent.run_initial_pipeline(shipment_id, extracted)
 

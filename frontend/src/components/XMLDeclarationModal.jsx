@@ -118,18 +118,16 @@ export default function XMLDeclarationModal({ shipment, onNavigate }) {
           <div className="p-6 bg-kz-surface-secondary border-2 border-kz-border-default rounded-md space-y-3">
             <h2 className="text-[16px] font-semibold text-kz-text-primary">WCO XML element map</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-[13px]">
-              <div className="p-4 bg-kz-surface-primary rounded-md border-2 border-kz-border-default">
-                <strong className="font-mono text-kz-primary block mb-1">&lt;DeclarationHeader&gt;</strong>
-                <span className="text-kz-text-secondary">Declaration ID, submitter broker, timestamp, and entry type (IM4).</span>
-              </div>
-              <div className="p-4 bg-kz-surface-primary rounded-md border-2 border-kz-border-default">
-                <strong className="font-mono text-kz-primary block mb-1">&lt;TradeParties&gt;</strong>
-                <span className="text-kz-text-secondary">Exporter (shipper), importer (consignee), carrier, and voyage.</span>
-              </div>
-              <div className="p-4 bg-kz-surface-primary rounded-md border-2 border-kz-border-default">
-                <strong className="font-mono text-kz-primary block mb-1">&lt;GovernmentAgencyGoodsItem&gt;</strong>
-                <span className="text-kz-text-secondary">TariffClassificationCode, GrossMassMeasure (KGM), and customs value.</span>
-              </div>
+              {[
+                ['<DeclarationHeader>', 'Declaration ID, submitter broker, timestamp, and entry type (IM4).'],
+                ['<TradeParties>', 'Exporter (shipper), importer (consignee), carrier, and voyage.'],
+                ['<GovernmentAgencyGoodsItem>', 'TariffClassificationCode, GrossMassMeasure (KGM), and customs value.']
+              ].map(([tag, desc]) => (
+                <div key={tag} className="p-4 bg-kz-surface-primary rounded-md border-2 border-kz-border-default">
+                  <strong className="font-mono text-kz-primary block mb-1">{tag}</strong>
+                  <span className="text-kz-text-secondary">{desc}</span>
+                </div>
+              ))}
             </div>
           </div>
         )}
