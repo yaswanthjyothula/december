@@ -101,4 +101,67 @@ export const loadDemoPreset = async (presetName) => {
   return response.data;
 };
 
+// ==========================================
+// Real-Time Database Sync APIs
+// ==========================================
+
+export const loginApi = async (identifier, password, rememberMe = true) => {
+  const response = await api.post('/auth/login', {
+    identifier,
+    password,
+    rememberMe,
+  });
+  return response.data;
+};
+
+export const fetchUsersApi = async () => {
+  const response = await api.get('/users');
+  return response.data;
+};
+
+export const createUserApi = async (userData) => {
+  const response = await api.post('/users', userData);
+  return response.data;
+};
+
+export const updateUserApi = async (userId, updates) => {
+  const response = await api.put(`/users/${userId}`, updates);
+  return response.data;
+};
+
+export const deleteUserApi = async (userId) => {
+  const response = await api.delete(`/users/${userId}`);
+  return response.data;
+};
+
+export const fetchDeliveryRequestsApi = async () => {
+  const response = await api.get('/delivery-requests');
+  return response.data;
+};
+
+export const createDeliveryRequestApi = async (reqData) => {
+  const response = await api.post('/delivery-requests', reqData);
+  return response.data;
+};
+
+export const updateDeliveryRequestApi = async (requestId, updates) => {
+  const response = await api.put(`/delivery-requests/${requestId}`, updates);
+  return response.data;
+};
+
+export const fetchAuditLogsApi = async (limit = 150) => {
+  const response = await api.get(`/audit-logs?limit=${limit}`);
+  return response.data;
+};
+
+export const recordAuditLogApi = async (entry) => {
+  const response = await api.post('/audit-logs', entry);
+  return response.data;
+};
+
+export const resetSystemApi = async () => {
+  const response = await api.post('/system/reset');
+  return response.data;
+};
+
 export default api;

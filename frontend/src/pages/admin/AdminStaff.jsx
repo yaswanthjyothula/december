@@ -58,11 +58,11 @@ export default function AdminStaff() {
     setNotice(`Assigned ${selectedStaff.name} to ${dept} with department default permissions.`);
   };
 
-  const handleCreateEmployee = (e) => {
+  const handleCreateEmployee = async (e) => {
     e.preventDefault();
     setError('');
     try {
-      const created = createStaffMember(newEmp, adminUser);
+      const created = await createStaffMember(newEmp, adminUser);
       setSelectedStaffId(created.id);
       setCreateOpen(false);
       setNotice(`Created employee ${created.name} (${created.employeeId}) in ${created.department}.`);

@@ -27,8 +27,8 @@ export default function StaffDashboard() {
     PERMISSIONS.MANAGE_INVOICES,
   ]);
 
-  const customsShipments = state.shipments.filter((s) => s.assignedCustomsId === user?.id);
-  const logisticsShipments = state.shipments.filter((s) => s.assignedLogisticsId === user?.id);
+  const customsShipments = state.shipments.filter((s) => s.assignedCustomsId === user?.id || !s.assignedCustomsId);
+  const logisticsShipments = state.shipments.filter((s) => s.assignedLogisticsId === user?.id || !s.assignedLogisticsId);
 
   const discrepanciesCount = customsShipments.reduce(
     (sum, s) => sum + (s.discrepancies || []).filter((d) => !d.resolved).length,

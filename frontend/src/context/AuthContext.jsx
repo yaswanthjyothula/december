@@ -23,8 +23,8 @@ export function AuthProvider({ children }) {
     return sanitizeUser(found);
   }, [sessionUserId, state.users]);
 
-  const login = ({ identifier, password, rememberMe = true }) => {
-    const user = authenticateUser({ identifier, password, rememberMe });
+  const login = async ({ identifier, password, rememberMe = true }) => {
+    const user = await authenticateUser({ identifier, password, rememberMe });
     setSessionUserId(user.id);
     return user;
   };

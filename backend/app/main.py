@@ -2,7 +2,7 @@ import os
 import uuid
 import shutil
 from pathlib import Path
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from fastapi import FastAPI, UploadFile, File, Form, Query, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, FileResponse
@@ -15,6 +15,17 @@ from backend.app.database import (
     save_shipment,
     delete_shipment,
     get_storage_backend,
+    list_users,
+    get_user,
+    get_user_by_identifier,
+    save_user,
+    delete_user,
+    list_delivery_requests,
+    get_delivery_request,
+    save_delivery_request,
+    list_all_audit_logs,
+    reset_database,
+    add_audit_log,
 )
 from backend.app.schema import (
     ApprovalDecisionRequest,
@@ -26,7 +37,11 @@ from backend.app.schema import (
     XMLGenerationResult,
     WorkflowStateResponse,
     AuditLogEntry,
-    ApprovalStatus
+    ApprovalStatus,
+    UserLoginRequest,
+    UserPayload,
+    DeliveryRequestPayload,
+    AuditLogPayload,
 )
 from backend.app.utils import validate_pdf
 from backend.app.extract import DocumentExtractor
@@ -500,3 +515,237 @@ def load_demo_preset(preset: str = Form(...)):
         "shipment_id": shipment_id,
         "state": pipeline_state
     }
+
+# ==========================================
+# 12. Real-Time Platform Auth & User Management
+# ==========================================
+
+@app.post("/api/auth/login", tags=["Auth"])
+@app.post("/auth/login", tags=["Auth"])
+def login_user(req: UserLoginRequest):
+    norm_id = req.identifier.strip().lower()
+    user = get_user_by_identifier(norm_id)
+
+    # Auto-seed admin if database was completely wiped or empty
+    if not user and norm_id == "admin@123":
+        reset_database(seed_admin=True)
+        user = get_user_by_identifier(norm_id)
+
+    if not user or user.get("password") != req.password:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid user ID/email or password."
+        )
+
+    if not user.get("active", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This account has been deactivated by an administrator."
+        )
+
+    # Sanitize user (omit password in returned response)
+    sanitized = {k: v for k, v in user.items() if k != "password"}
+
+    add_audit_log({
+        "action": "USER_LOGIN",
+        "actor": user.get("name", "User"),
+        "agent": "AuthService",
+        "role": user.get("role", "CUSTOMER"),
+        "category": "AUTH",
+        "entityId": user.get("id"),
+        "description": f"User {user.get('name')} ({user.get('email')}) logged in successfully.",
+    })
+
+    return {
+        "status": "SUCCESS",
+        "user": sanitized,
+        "message": "Authentication successful"
+    }
+
+@app.get("/api/users", tags=["Users"])
+@app.get("/users", tags=["Users"])
+def get_all_users():
+    users = list_users()
+    return [{k: v for k, v in u.items() if k != "password"} for u in users]
+
+@app.get("/api/users/{user_id}", tags=["Users"])
+@app.get("/users/{user_id}", tags=["Users"])
+def get_single_user(user_id: str):
+    user = get_user(user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail=f"User {user_id} not found.")
+    return {k: v for k, v in user.items() if k != "password"}
+
+@app.post("/api/users", tags=["Users"])
+@app.post("/users", tags=["Users"])
+def create_new_user(req: UserPayload):
+    norm_email = req.email.strip().lower()
+    existing = get_user_by_identifier(norm_email)
+    if existing:
+        raise HTTPException(status_code=400, detail="An account with this email/user ID already exists.")
+
+    user_dict = req.model_dump()
+    if not user_dict.get("id"):
+        prefix = "usr_staff_" if req.role == "STAFF" else ("usr_cust_" if req.role == "CUSTOMER" else "usr_")
+        user_dict["id"] = f"{prefix}{uuid.uuid4().hex[:8]}"
+
+    created = save_user(user_dict)
+
+    add_audit_log({
+        "action": f"{req.role}_ACCOUNT_CREATED",
+        "actor": "Administrator",
+        "agent": "AdminPortal",
+        "role": "ADMIN",
+        "category": req.role,
+        "entityId": created.get("id"),
+        "description": f"Created new {req.role.lower()} account for {created.get('name')} ({created.get('email')}).",
+    })
+
+    return {k: v for k, v in created.items() if k != "password"}
+
+@app.put("/api/users/{user_id}", tags=["Users"])
+@app.put("/users/{user_id}", tags=["Users"])
+def update_user_details(user_id: str, updates: Dict[str, Any]):
+    user = get_user(user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail=f"User {user_id} not found.")
+
+    merged = {**user, **updates, "id": user_id}
+    saved = save_user(merged)
+
+    add_audit_log({
+        "action": "USER_UPDATED",
+        "actor": "Administrator",
+        "agent": "AdminPortal",
+        "role": "ADMIN",
+        "category": "USER",
+        "entityId": user_id,
+        "description": f"Updated profile for {saved.get('name')} ({saved.get('email')}).",
+    })
+
+    return {k: v for k, v in saved.items() if k != "password"}
+
+@app.delete("/api/users/{user_id}", tags=["Users"])
+@app.delete("/users/{user_id}", tags=["Users"])
+def remove_user(user_id: str):
+    user = get_user(user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail=f"User {user_id} not found.")
+    
+    if user.get("role") == "ADMIN" and user.get("email") == "admin@123":
+        raise HTTPException(status_code=400, detail="The primary administrator account cannot be deleted.")
+
+    delete_user(user_id)
+
+    add_audit_log({
+        "action": "USER_DELETED",
+        "actor": "Administrator",
+        "agent": "AdminPortal",
+        "role": "ADMIN",
+        "category": "USER",
+        "entityId": user_id,
+        "description": f"Deleted account for {user.get('name')} ({user.get('email')}).",
+    })
+
+    return {"status": "SUCCESS", "message": f"User {user_id} deleted."}
+
+# ==========================================
+# 13. Customer Orders & Delivery Requests
+# ==========================================
+
+@app.get("/api/delivery-requests", tags=["Delivery Requests"])
+@app.get("/delivery-requests", tags=["Delivery Requests"])
+def get_all_delivery_requests():
+    return list_delivery_requests()
+
+@app.post("/api/delivery-requests", tags=["Delivery Requests"])
+@app.post("/delivery-requests", tags=["Delivery Requests"])
+def create_customer_delivery_request(req: DeliveryRequestPayload):
+    req_dict = req.model_dump()
+    if not req_dict.get("id"):
+        req_dict["id"] = f"TG-REQ-2026-{uuid.uuid4().hex[:4].upper()}"
+
+    # Generate a linked shipment ID so it immediately shows up in Shipments lists across Admin and Staff
+    linked_shp_id = f"TG-SHP-2026-{uuid.uuid4().hex[:4].upper()}"
+    req_dict["linkedShipmentId"] = linked_shp_id
+
+    saved_req = save_delivery_request(req_dict)
+
+    # Also register shipment in database
+    pkg = req.packageInfo or {}
+    pickup = req.pickup or {}
+    recipient = req.recipient or {}
+
+    save_shipment({
+        "shipment_id": linked_shp_id,
+        "status": "INGESTED",
+        "overall_risk_score": "LOW",
+        "current_node": "Document Extraction",
+        "product_description": pkg.get("description", "Customer Cargo Order"),
+        "shipper_name": req.company or req.customerName,
+        "consignee_name": recipient.get("name") or "Authorized Consignee",
+        "discrepancy_count": 0,
+        "files": {},
+    })
+
+    add_audit_log({
+        "shipment_id": linked_shp_id,
+        "action": "CUSTOMER_ORDER_PLACED",
+        "actor": req.customerName,
+        "agent": "CustomerPortal",
+        "role": "CUSTOMER",
+        "category": "ORDER",
+        "entityId": saved_req.get("id"),
+        "description": f"Customer {req.customerName} placed order {saved_req.get('id')} ({pkg.get('description', 'Cargo')}) from {pickup.get('city', 'Origin')} to {recipient.get('city', 'Destination')}.",
+    })
+
+    return saved_req
+
+@app.put("/api/delivery-requests/{request_id}", tags=["Delivery Requests"])
+@app.put("/delivery-requests/{request_id}", tags=["Delivery Requests"])
+def update_delivery_request_status(request_id: str, updates: Dict[str, Any]):
+    req = get_delivery_request(request_id)
+    if not req:
+        raise HTTPException(status_code=404, detail=f"Request {request_id} not found.")
+
+    merged = {**req, **updates, "id": request_id}
+    saved = save_delivery_request(merged)
+
+    add_audit_log({
+        "action": "REQUEST_UPDATED",
+        "actor": updates.get("actor", "Staff"),
+        "agent": "OperationsPortal",
+        "role": updates.get("role", "STAFF"),
+        "category": "REQUEST",
+        "entityId": request_id,
+        "description": f"Updated request {request_id} status to '{saved.get('status')}'.",
+    })
+
+    return saved
+
+# ==========================================
+# 14. Real-Time Audit Logs & System Reset
+# ==========================================
+
+@app.get("/api/audit-logs", tags=["Audit Trail"])
+@app.get("/audit-logs", tags=["Audit Trail"])
+def get_all_platform_audit_logs(limit: int = Query(150, ge=1, le=500)):
+    return list_all_audit_logs(limit=limit)
+
+@app.post("/api/audit-logs", tags=["Audit Trail"])
+@app.post("/audit-logs", tags=["Audit Trail"])
+def record_platform_audit_log(entry: AuditLogPayload):
+    add_audit_log(entry.model_dump())
+    return {"status": "SUCCESS", "message": "Audit log recorded."}
+
+@app.post("/api/system/reset", tags=["System"])
+@app.post("/system/reset", tags=["System"])
+def reset_entire_system():
+    """
+    Empties database, audit logs, delivery requests, and seeds only the admin:
+    User ID: admin@123
+    Password: 12345
+    """
+    result = reset_database(seed_admin=True)
+    return result
+

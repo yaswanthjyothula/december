@@ -9,7 +9,12 @@ export default function MyShipmentsPage() {
   const { user } = useAuth();
   const { state } = useAppData();
 
-  const myShipments = state.shipments.filter((s) => s.customerId === user?.id);
+  const myShipments = state.shipments.filter(
+    (s) =>
+      s.customerId === user?.id ||
+      (s.shipper && user?.name && s.shipper.toLowerCase().includes(user.name.toLowerCase())) ||
+      (s.shipper && user?.company && s.shipper.toLowerCase().includes(user.company.toLowerCase()))
+  );
 
   return (
     <div className="space-y-6">

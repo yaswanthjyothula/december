@@ -49,7 +49,7 @@ export default function RequestDeliveryPage({ isPublic = false }) {
     setFiles((prev) => [...prev, ...selected.map((f) => f.name)]);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     if (!form.fullName.trim() || !form.email.trim() || !form.pickupCity.trim() || !form.deliveryCity.trim() || !form.description.trim()) {
@@ -57,42 +57,46 @@ export default function RequestDeliveryPage({ isPublic = false }) {
       return;
     }
 
-    const req = submitDeliveryRequest(
-      {
-        fullName: form.fullName,
-        email: form.email,
-        phone: form.phone,
-        company: form.company,
-        pickup: {
-          address: form.pickupAddress,
-          city: form.pickupCity,
-          state: form.pickupState,
-          country: form.pickupCountry,
-          postalCode: form.pickupPostal,
+    try {
+      const req = await submitDeliveryRequest(
+        {
+          fullName: form.fullName,
+          email: form.email,
+          phone: form.phone,
+          company: form.company,
+          pickup: {
+            address: form.pickupAddress,
+            city: form.pickupCity,
+            state: form.pickupState,
+            country: form.pickupCountry,
+            postalCode: form.pickupPostal,
+          },
+          recipient: {
+            name: form.recipientName,
+            phone: form.recipientPhone,
+            address: form.deliveryAddress,
+            city: form.deliveryCity,
+            state: form.deliveryState,
+            country: form.deliveryCountry,
+            postalCode: form.deliveryPostal,
+          },
+          packageInfo: {
+            description: form.description,
+            category: form.category,
+            quantity: Number(form.quantity) || 1,
+            weightKg: Number(form.weightKg) || 1,
+            dimensions: form.dimensions,
+            specialInstructions: form.specialInstructions,
+          },
+          supportingDocs: files,
         },
-        recipient: {
-          name: form.recipientName,
-          phone: form.recipientPhone,
-          address: form.deliveryAddress,
-          city: form.deliveryCity,
-          state: form.deliveryState,
-          country: form.deliveryCountry,
-          postalCode: form.deliveryPostal,
-        },
-        packageInfo: {
-          description: form.description,
-          category: form.category,
-          quantity: Number(form.quantity) || 1,
-          weightKg: Number(form.weightKg) || 1,
-          dimensions: form.dimensions,
-          specialInstructions: form.specialInstructions,
-        },
-        supportingDocs: files,
-      },
-      user
-    );
+        user
+      );
 
-    setCreatedReq(req);
+      setCreatedReq(req);
+    } catch (err) {
+      setError(err.message || 'Failed to submit order.');
+    }
   };
 
   if (createdReq) {

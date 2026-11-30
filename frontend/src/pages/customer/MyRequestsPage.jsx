@@ -10,7 +10,9 @@ export default function MyRequestsPage() {
   const { state } = useAppData();
   const [selectedId, setSelectedId] = useState(null);
 
-  const myRequests = state.deliveryRequests.filter((r) => r.customerId === user?.id);
+  const myRequests = state.deliveryRequests.filter(
+    (r) => r.customerId === user?.id || (r.customerEmail && r.customerEmail.toLowerCase() === user?.email?.toLowerCase())
+  );
   const selected = myRequests.find((r) => r.id === selectedId) || null;
 
   return (

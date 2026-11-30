@@ -297,3 +297,56 @@ class ShipmentSummary(BaseModel):
     risk_level: str = "LOW"
     approval_status: ApprovalStatus = ApprovalStatus.PENDING
     has_xml: bool = False
+
+# ==========================================
+# Real-Time Platform Auth & Entity Schemas
+# ==========================================
+
+class UserLoginRequest(BaseModel):
+    identifier: str
+    password: str
+    rememberMe: Optional[bool] = True
+
+class UserPayload(BaseModel):
+    id: Optional[str] = None
+    email: str
+    password: Optional[str] = None
+    name: str
+    role: str
+    department: Optional[str] = None
+    jobTitle: Optional[str] = None
+    phone: Optional[str] = ""
+    company: Optional[str] = ""
+    address: Optional[str] = ""
+    employeeId: Optional[str] = None
+    active: Optional[bool] = True
+    permissions: Optional[List[str]] = Field(default_factory=list)
+
+class DeliveryRequestPayload(BaseModel):
+    id: Optional[str] = None
+    customerId: Optional[str] = None
+    customerName: str
+    customerEmail: str
+    customerPhone: Optional[str] = ""
+    company: Optional[str] = ""
+    pickup: Dict[str, Any] = Field(default_factory=dict)
+    recipient: Dict[str, Any] = Field(default_factory=dict)
+    packageInfo: Dict[str, Any] = Field(default_factory=dict)
+    supportingDocs: List[str] = Field(default_factory=list)
+    status: Optional[str] = "Request Submitted"
+    assignedDepartment: Optional[str] = None
+    assignedStaffId: Optional[str] = None
+    linkedShipmentId: Optional[str] = None
+    notes: Optional[str] = ""
+
+class AuditLogPayload(BaseModel):
+    id: Optional[str] = None
+    shipment_id: Optional[str] = None
+    action: str
+    actor: Optional[str] = "System"
+    role: Optional[str] = "ADMIN"
+    category: Optional[str] = "SYSTEM"
+    entityId: Optional[str] = None
+    description: str
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+

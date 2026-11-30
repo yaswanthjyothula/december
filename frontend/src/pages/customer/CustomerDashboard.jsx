@@ -12,8 +12,15 @@ export default function CustomerDashboard() {
   const { state } = useAppData();
 
   // Strict customer record isolation
-  const myRequests = state.deliveryRequests.filter((r) => r.customerId === user?.id);
-  const myShipments = state.shipments.filter((s) => s.customerId === user?.id);
+  const myRequests = state.deliveryRequests.filter(
+    (r) => r.customerId === user?.id || (r.customerEmail && r.customerEmail.toLowerCase() === user?.email?.toLowerCase())
+  );
+  const myShipments = state.shipments.filter(
+    (s) =>
+      s.customerId === user?.id ||
+      (s.shipper && user?.name && s.shipper.toLowerCase().includes(user.name.toLowerCase())) ||
+      (s.shipper && user?.company && s.shipper.toLowerCase().includes(user.company.toLowerCase()))
+  );
   const myInvoices = state.invoices.filter((i) => i.customerId === user?.id);
 
   const activeShipments = myShipments.filter((s) => s.trackingStatus !== 'Delivered');

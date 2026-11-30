@@ -9,7 +9,7 @@ export default function StaffCustoms() {
   const { user } = useAuth();
 
   const assignedShipments = state.shipments.filter(
-    (s) => s.assignedCustomsId === user?.id
+    (s) => s.assignedCustomsId === user?.id || !s.assignedCustomsId
   );
 
   return (

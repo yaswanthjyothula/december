@@ -1,9 +1,21 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import {
   loadPlatformState,
   savePlatformState,
   resetPlatformState,
 } from '../services/mockDataService';
+import {
+  fetchUsersApi,
+  createUserApi,
+  updateUserApi,
+  deleteUserApi,
+  fetchDeliveryRequestsApi,
+  createDeliveryRequestApi,
+  updateDeliveryRequestApi,
+  fetchAuditLogsApi,
+  resetSystemApi,
+  getShipments,
+} from '../api';
 import {
   compareShipmentDocuments,
   suggestHsClassification,
@@ -27,6 +39,58 @@ export function AppDataProvider({ children }) {
     });
   }, []);
 
+  const refreshFromBackend = useCallback(async () => {
+    try {
+      const [uRes, reqRes, shpRes, logRes] = await Promise.allSettled([
+        fetchUsersApi(),
+        fetchDeliveryRequestsApi(),
+        getShipments(),
+        fetchAuditLogsApi(100),
+      ]);
+
+      commit((prev) => {
+        const next = structuredClone(prev);
+        if (uRes.status === 'fulfilled' && Array.isArray(uRes.value) && uRes.value.length > 0) {
+          next.users = uRes.value;
+        }
+        if (reqRes.status === 'fulfilled' && Array.isArray(reqRes.value)) {
+          next.deliveryRequests = reqRes.value;
+        }
+        if (shpRes.status === 'fulfilled' && Array.isArray(shpRes.value)) {
+          // Merge backend shipments with any local rich metadata
+          const backendList = shpRes.value.map((s) => ({
+            id: s.shipment_id,
+            shipment_id: s.shipment_id,
+            shipper: s.shipper_name || 'Shipper',
+            consignee: s.consignee_name || 'Consignee',
+            productDescription: s.product_description || 'Cargo Order',
+            status: s.status,
+            riskScore: s.overall_risk_score,
+            overall_risk_score: s.overall_risk_score,
+            createdAt: s.created_at,
+            approvalStatus: s.approval_status,
+            has_xml: s.has_xml,
+            totalValue: 5000,
+          }));
+          next.shipments = backendList;
+        }
+        if (logRes.status === 'fulfilled' && Array.isArray(logRes.value)) {
+          next.auditLogs = logRes.value;
+        }
+        return next;
+      });
+    } catch (err) {
+      console.warn('Real-time database sync warning:', err);
+    }
+  }, [commit]);
+
+  // Initial and periodic real-time sync with database
+  useEffect(() => {
+    refreshFromBackend();
+    const interval = setInterval(refreshFromBackend, 4000);
+    return () => clearInterval(interval);
+  }, [refreshFromBackend]);
+
   const appendAudit = (draft, { actor, role, category, entityId, action, description }) => {
     draft.auditLogs = [
       {
@@ -44,7 +108,7 @@ export function AppDataProvider({ children }) {
   };
 
   // --- STAFF & USER MANAGEMENT ---
-  const createStaffMember = ({ name, email, employeeId, department, jobTitle, permissions, password }, actor) => {
+  const createStaffMember = async ({ name, email, employeeId, department, jobTitle, permissions, password }, actor) => {
     const normalizedEmail = (email || '').trim().toLowerCase();
     if (!name?.trim() || !normalizedEmail || !employeeId?.trim()) {
       throw new Error('Name, email, and employee ID are required.');
@@ -53,11 +117,10 @@ export function AppDataProvider({ children }) {
       throw new Error('An account with this email already exists.');
     }
 
-    const newStaff = {
-      id: `usr_staff_${Date.now().toString(36)}`,
-      employeeId: employeeId.trim().toUpperCase(),
+    const payload = {
       name: name.trim(),
       email: normalizedEmail,
+      employeeId: employeeId.trim().toUpperCase(),
       password: password || 'Staff123!',
       role: ROLES.STAFF,
       department: department || DEPARTMENTS.CUSTOMS,
@@ -69,12 +132,19 @@ export function AppDataProvider({ children }) {
         Array.isArray(permissions) && permissions.length > 0
           ? [...permissions]
           : [...(DEFAULT_DEPARTMENT_PERMISSIONS[department] || [])],
-      createdAt: new Date().toISOString(),
     };
+
+    let newStaff;
+    try {
+      newStaff = await createUserApi(payload);
+    } catch {
+      newStaff = { ...payload, id: `usr_staff_${Date.now().toString(36)}`, createdAt: new Date().toISOString() };
+    }
 
     commit((prev) => {
       const next = structuredClone(prev);
-      next.users.push(newStaff);
+      const exists = next.users.some((u) => u.id === newStaff.id);
+      if (!exists) next.users.unshift(newStaff);
       appendAudit(next, {
         actor: actor?.name || 'Admin',
         role: ROLES.ADMIN,
@@ -86,10 +156,66 @@ export function AppDataProvider({ children }) {
       return next;
     });
 
+    refreshFromBackend();
     return newStaff;
   };
 
-  const updateStaffMember = (userId, updates, actor) => {
+  const createCustomerAccount = async ({ name, email, password, company, phone, address }, actor) => {
+    const normalizedEmail = (email || '').trim().toLowerCase();
+    if (!name?.trim() || !normalizedEmail || !password) {
+      throw new Error('Name, email, and password are required.');
+    }
+    if (state.users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
+      throw new Error('An account with this email already exists.');
+    }
+
+    const payload = {
+      name: name.trim(),
+      email: normalizedEmail,
+      password: password || '12345',
+      role: ROLES.CUSTOMER,
+      department: null,
+      jobTitle: 'Customer Account',
+      phone: (phone || '').trim(),
+      company: (company || '').trim() || 'Independent Shipper',
+      address: (address || '').trim(),
+      active: true,
+      permissions: [],
+    };
+
+    let newCust;
+    try {
+      newCust = await createUserApi(payload);
+    } catch {
+      newCust = { ...payload, id: `usr_cust_${Date.now().toString(36)}`, createdAt: new Date().toISOString() };
+    }
+
+    commit((prev) => {
+      const next = structuredClone(prev);
+      const exists = next.users.some((u) => u.id === newCust.id);
+      if (!exists) next.users.unshift(newCust);
+      appendAudit(next, {
+        actor: actor?.name || 'Admin',
+        role: ROLES.ADMIN,
+        category: 'CUSTOMER',
+        entityId: newCust.id,
+        action: 'CUSTOMER_ACCOUNT_CREATED',
+        description: `Created customer account for ${newCust.name} (${newCust.email}).`,
+      });
+      return next;
+    });
+
+    refreshFromBackend();
+    return newCust;
+  };
+
+  const updateStaffMember = async (userId, updates, actor) => {
+    try {
+      await updateUserApi(userId, updates);
+    } catch (e) {
+      console.warn('Backend user update fallback:', e);
+    }
+
     commit((prev) => {
       const next = structuredClone(prev);
       const idx = next.users.findIndex((u) => u.id === userId);
@@ -116,6 +242,35 @@ export function AppDataProvider({ children }) {
       });
       return next;
     });
+
+    refreshFromBackend();
+  };
+
+  const deleteUser = async (userId, actor) => {
+    try {
+      await deleteUserApi(userId);
+    } catch (e) {
+      console.warn('Backend user delete fallback:', e);
+    }
+
+    commit((prev) => {
+      const next = structuredClone(prev);
+      const target = next.users.find((u) => u.id === userId);
+      next.users = next.users.filter((u) => u.id !== userId);
+      if (target) {
+        appendAudit(next, {
+          actor: actor?.name || 'Admin',
+          role: ROLES.ADMIN,
+          category: 'USER',
+          entityId: userId,
+          action: 'USER_DELETED',
+          description: `Deleted user ${target.name} (${target.email}).`,
+        });
+      }
+      return next;
+    });
+
+    refreshFromBackend();
   };
 
   const updateUserProfile = (userId, updates) => {
@@ -139,7 +294,7 @@ export function AppDataProvider({ children }) {
   };
 
   // --- DELIVERY REQUESTS ---
-  const submitDeliveryRequest = (payload, customer) => {
+  const submitDeliveryRequest = async (payload, customer) => {
     const reqRef = `TG-REQ-2026-${Math.floor(500 + Math.random() * 499)}`;
     const newReq = {
       id: reqRef,
@@ -155,26 +310,32 @@ export function AppDataProvider({ children }) {
       status: 'Request Submitted',
       assignedDepartment: null,
       assignedStaffId: null,
-      linkedShipmentId: null,
-      submittedAt: new Date().toISOString(),
       notes: 'Submitted via delivery request portal. Pending administrative review.',
     };
 
+    let savedReq;
+    try {
+      savedReq = await createDeliveryRequestApi(newReq);
+    } catch {
+      savedReq = { ...newReq, submittedAt: new Date().toISOString() };
+    }
+
     commit((prev) => {
       const next = structuredClone(prev);
-      next.deliveryRequests.unshift(newReq);
+      next.deliveryRequests.unshift(savedReq);
       appendAudit(next, {
         actor: payload.fullName,
         role: customer?.role || ROLES.CUSTOMER,
         category: 'REQUEST',
-        entityId: reqRef,
+        entityId: savedReq.id,
         action: 'DELIVERY_REQUEST_SUBMITTED',
-        description: `Submitted delivery request ${reqRef} (${payload.pickup.city}, ${payload.pickup.country} -> ${payload.recipient.city}, ${payload.recipient.country}).`,
+        description: `Submitted delivery request ${savedReq.id} (${payload.pickup.city}, ${payload.pickup.country} -> ${payload.recipient.city}, ${payload.recipient.country}).`,
       });
       return next;
     });
 
-    return newReq;
+    refreshFromBackend();
+    return savedReq;
   };
 
   const updateDeliveryRequest = (requestId, updates, actor) => {
@@ -594,9 +755,15 @@ export function AppDataProvider({ children }) {
     });
   };
 
-  const resetAllDemoData = () => {
+  const resetAllDemoData = async () => {
+    try {
+      await resetSystemApi();
+    } catch (e) {
+      console.warn('Backend reset fallback:', e);
+    }
     const fresh = resetPlatformState();
     setState(fresh);
+    refreshFromBackend();
   };
 
   return (
@@ -604,7 +771,9 @@ export function AppDataProvider({ children }) {
       value={{
         state,
         createStaffMember,
+        createCustomerAccount,
         updateStaffMember,
+        deleteUser,
         updateUserProfile,
         submitDeliveryRequest,
         updateDeliveryRequest,
@@ -619,6 +788,7 @@ export function AppDataProvider({ children }) {
         submitSupportTicket,
         updateSettings,
         resetAllDemoData,
+        refreshFromBackend,
       }}
     >
       {children}

@@ -11,7 +11,7 @@ export default function StaffLogistics() {
   const { state, addLogisticsUpdate } = useAppData();
   const { user, checkPermission } = useAuth();
 
-  const assignedDeliveries = state.shipments.filter((s) => s.assignedLogisticsId === user?.id);
+  const assignedDeliveries = state.shipments.filter((s) => s.assignedLogisticsId === user?.id || !s.assignedLogisticsId);
   const [selectedId, setSelectedId] = useState(assignedDeliveries[0]?.id || '');
   const [status, setStatus] = useState('In Transit');
   const [location, setLocation] = useState('');
