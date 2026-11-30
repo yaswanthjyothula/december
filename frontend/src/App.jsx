@@ -1,377 +1,207 @@
-import React, { useState, useEffect } from 'react';
-import Navbar from './components/Navbar';
-import WorkflowVisualizer from './components/WorkflowVisualizer';
-import DiscrepancyMatrix from './components/DiscrepancyMatrix';
-import DiscrepancyExplainCard from './components/DiscrepancyExplainCard';
-import HSClassificationCard from './components/HSClassificationCard';
-import SanctionsCard from './components/SanctionsCard';
-import ApprovalModal from './components/ApprovalModal';
-import XMLDeclarationModal from './components/XMLDeclarationModal';
-import AuditTimeline from './components/AuditTimeline';
-import PDFViewerModal from './components/PDFViewerModal';
-import DashboardView from './views/DashboardView';
-import UploadView from './views/UploadView';
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
+import { AppDataProvider } from './context/AppDataContext';
+import { AuthProvider } from './context/AuthContext';
+import { ROLES } from './config/roles';
+import { PERMISSIONS } from './config/permissions';
+import ProtectedRoute from './components/common/ProtectedRoute';
+import UnauthorizedPage from './components/common/UnauthorizedPage';
+
+// Layouts
+import PublicLayout from './layouts/PublicLayout';
+import AdminLayout from './layouts/AdminLayout';
+import StaffLayout from './layouts/StaffLayout';
+import CustomerLayout from './layouts/CustomerLayout';
+
+// Public & Auth Pages
+import HomePage from './pages/public/HomePage';
+import AboutPage from './pages/public/AboutPage';
+import ServicesPage from './pages/public/ServicesPage';
+import FeaturesPage from './pages/public/FeaturesPage';
+import HowItWorksPage from './pages/public/HowItWorksPage';
+import ContactPage from './pages/public/ContactPage';
+import PublicRequestPage from './pages/public/PublicRequestPage';
+import LoginPage from './pages/auth/LoginPage';
+import RegisterPage from './pages/auth/RegisterPage';
+
+// Admin Portal Pages
+import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminShipments from './pages/admin/AdminShipments';
+import AdminRequests from './pages/admin/AdminRequests';
 import {
-  getHealth,
-  getShipments,
-  getShipmentDetails,
-  getAuditTrail,
-  loadDemoPreset,
-  submitApproval
-} from './api';
+  AdminCustomsPage,
+  AdminDocumentsPage,
+  AdminHSCodesPage,
+  AdminSanctionsPage,
+} from './pages/admin/AdminCompliancePages';
+import AdminLogistics from './pages/admin/AdminLogistics';
+import AdminCustomers from './pages/admin/AdminCustomers';
+import AdminStaff from './pages/admin/AdminStaff';
+import AdminDepartments from './pages/admin/AdminDepartments';
+import AdminBilling from './pages/admin/AdminBilling';
+import AdminReports from './pages/admin/AdminReports';
+import AdminAuditLogs from './pages/admin/AdminAuditLogs';
+import AdminSettings from './pages/admin/AdminSettings';
 
-import { AlertTriangle, CheckCircle, Eye, X } from 'lucide-react';
-import { DOCUMENT_TYPES } from './constants/documents';
+// Staff Portal Pages
+import StaffDashboard from './pages/staff/StaffDashboard';
+import StaffCustoms from './pages/staff/StaffCustoms';
+import StaffLogistics from './pages/staff/StaffLogistics';
+import StaffBilling from './pages/staff/StaffBilling';
+import StaffTasks from './pages/staff/StaffTasks';
+import StaffProfile from './pages/staff/StaffProfile';
+
+// Customer Portal Pages
+import CustomerDashboard from './pages/customer/CustomerDashboard';
+import RequestDeliveryPage from './pages/customer/RequestDeliveryPage';
+import MyRequestsPage from './pages/customer/MyRequestsPage';
+import TrackShipmentPage from './pages/customer/TrackShipmentPage';
+import MyShipmentsPage from './pages/customer/MyShipmentsPage';
+import MyInvoicesPage from './pages/customer/MyInvoicesPage';
+import PaymentHistoryPage from './pages/customer/PaymentHistoryPage';
+import MyDocumentsPage from './pages/customer/MyDocumentsPage';
+import CustomerProfilePage from './pages/customer/CustomerProfilePage';
+import SupportPage from './pages/customer/SupportPage';
 
 export default function App() {
-  const [currentTab, setCurrentTab] = useState('dashboard');
-  const [shipments, setShipments] = useState([]);
-  const [selectedShipmentId, setSelectedShipmentId] = useState(null);
-  const [activeShipment, setActiveShipment] = useState(null);
-  const [auditLogs, setAuditLogs] = useState([]);
-  const [previewDoc, setPreviewDoc] = useState(null);
-
-  const [apiHealthy, setApiHealthy] = useState(false);
-  const [loadingDemo, setLoadingDemo] = useState(false);
-  const [isSubmittingApproval, setIsSubmittingApproval] = useState(false);
-  const [toastMessage, setToastMessage] = useState(null);
-
-  const showToast = (msg, type = 'success') => {
-    setToastMessage({ msg, type });
-    setTimeout(() => setToastMessage(null), 5000);
-  };
-
-  useEffect(() => {
-    const checkSystemHealth = async () => {
-      try {
-        const health = await getHealth();
-        setApiHealthy(health.status === 'HEALTHY');
-      } catch (err) {
-        setApiHealthy(false);
-      }
-    };
-
-    checkSystemHealth();
-    fetchShipments();
-
-    const interval = setInterval(checkSystemHealth, 15000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const fetchShipments = async () => {
-    try {
-      const data = await getShipments();
-      setShipments(data);
-      setSelectedShipmentId((prev) => {
-        if (!data || data.length === 0) return null;
-        if (prev && data.some((s) => s.shipment_id === prev)) return prev;
-        return data[0].shipment_id;
-      });
-    } catch (err) {
-      console.error('Error fetching shipments:', err);
-    }
-  };
-
-  useEffect(() => {
-    if (!selectedShipmentId) {
-      setActiveShipment(null);
-      setAuditLogs([]);
-      return;
-    }
-
-    const loadActiveShipment = async () => {
-      try {
-        const details = await getShipmentDetails(selectedShipmentId);
-        setActiveShipment(details);
-        const logs = await getAuditTrail(selectedShipmentId);
-        setAuditLogs(logs);
-      } catch (err) {
-        console.error('Error loading shipment details:', err);
-      }
-    };
-
-    loadActiveShipment();
-  }, [selectedShipmentId]);
-
-  const handleLoadDemo = async (presetName) => {
-    setLoadingDemo(true);
-    try {
-      const res = await loadDemoPreset(presetName);
-      await fetchShipments();
-      setSelectedShipmentId(res.shipment_id);
-      const [details, logs] = await Promise.all([
-        getShipmentDetails(res.shipment_id),
-        getAuditTrail(res.shipment_id)
-      ]);
-      setActiveShipment(details);
-      setAuditLogs(logs);
-      setCurrentTab('analysis');
-      showToast(
-        presetName === 'DEMO_A_ERROR'
-          ? 'Loaded Demo A: 180 kg gross weight mismatch flagged.'
-          : 'Loaded Demo B: Clean aligned shipment ready for review.'
-      );
-    } catch (err) {
-      showToast('Could not load demo preset: ' + (err.response?.data?.detail || err.message), 'error');
-    } finally {
-      setLoadingDemo(false);
-    }
-  };
-
-  const handleShipmentCreated = async (newShipmentId) => {
-    await fetchShipments();
-    setSelectedShipmentId(newShipmentId);
-    setCurrentTab('analysis');
-    showToast(`Dossier ${newShipmentId} uploaded and audited.`);
-  };
-
-  const handlePreviewDocument = (docType, title, shipmentId) => {
-    const targetId = shipmentId || selectedShipmentId;
-    if (!targetId) return;
-    setPreviewDoc({
-      shipmentId: targetId,
-      docType,
-      title: title || `${docType.replace('_', ' ')} preview`
-    });
-  };
-
-  const handleSubmitDecision = async (decisionData) => {
-    if (!selectedShipmentId) return;
-    setIsSubmittingApproval(true);
-    try {
-      await submitApproval(selectedShipmentId, decisionData);
-      const updated = await getShipmentDetails(selectedShipmentId);
-      setActiveShipment(updated);
-      const logs = await getAuditTrail(selectedShipmentId);
-      setAuditLogs(logs);
-      await fetchShipments();
-
-      showToast(`Recorded ${decisionData.decision.toLowerCase()} decision by ${decisionData.reviewer_name}.`);
-      if (decisionData.decision === 'APPROVED') {
-        setCurrentTab('declaration');
-      }
-    } catch (err) {
-      showToast('Could not record decision: ' + (err.response?.data?.detail || err.message), 'error');
-    } finally {
-      setIsSubmittingApproval(false);
-    }
-  };
-
-  const isDossierTab = currentTab !== 'dashboard' && currentTab !== 'upload';
-  const approvalStatus =
-    activeShipment?.approval_record?.status ||
-    (activeShipment?.status === 'APPROVED'
-      ? 'APPROVED'
-      : activeShipment?.status === 'REJECTED'
-      ? 'REJECTED'
-      : 'PENDING');
-
   return (
-    <div className="min-h-screen bg-kz-surface-secondary flex flex-col font-sans text-kz-text-primary">
-      <Navbar
-        currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
-        shipments={shipments}
-        selectedShipmentId={selectedShipmentId}
-        setSelectedShipmentId={setSelectedShipmentId}
-        onLoadDemo={handleLoadDemo}
-        loadingDemo={loadingDemo}
-        apiHealthy={apiHealthy}
-      />
+    <AppDataProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Public Website */}
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/services" element={<ServicesPage />} />
+              <Route path="/features" element={<FeaturesPage />} />
+              <Route path="/how-it-works" element={<HowItWorksPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/request-delivery" element={<PublicRequestPage />} />
+            </Route>
 
-      {/* Kaizen Notification Toast */}
-      {toastMessage && (
-        <div
-          role="status"
-          className={`kz-toast-enter fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] right-6 z-[1000] flex items-center justify-between gap-3 p-4 min-h-[48px] max-w-md rounded-md border-2 shadow-md text-[14px] leading-5 ${
-            toastMessage.type === 'error'
-              ? 'bg-kz-red-100 text-kz-red-700 border-kz-red-500'
-              : 'bg-kz-green-100 text-kz-green-700 border-kz-green-500'
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            {toastMessage.type === 'error' ? (
-              <AlertTriangle className="w-5 h-5 text-kz-red-500 shrink-0" />
-            ) : (
-              <CheckCircle className="w-5 h-5 text-kz-green-500 shrink-0" />
-            )}
-            <span className="font-medium">{toastMessage.msg}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToastMessage(null)}
-            className="p-1 rounded-full hover:bg-black/5"
-            aria-label="Dismiss notification"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
+            {/* Common Login & Registration */}
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-      {previewDoc && (
-        <PDFViewerModal
-          shipmentId={previewDoc.shipmentId}
-          docType={previewDoc.docType}
-          title={previewDoc.title}
-          onClose={() => setPreviewDoc(null)}
-        />
-      )}
+            {/* Admin Portal (Strict ADMIN Role Guard) */}
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+                  <AdminLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="shipments" element={<AdminShipments />} />
+              <Route path="requests" element={<AdminRequests />} />
+              <Route path="customs" element={<AdminCustomsPage />} />
+              <Route path="documents" element={<AdminDocumentsPage />} />
+              <Route path="hs-codes" element={<AdminHSCodesPage />} />
+              <Route path="sanctions" element={<AdminSanctionsPage />} />
+              <Route path="logistics" element={<AdminLogistics />} />
+              <Route path="customers" element={<AdminCustomers />} />
+              <Route path="staff" element={<AdminStaff />} />
+              <Route path="departments" element={<AdminDepartments />} />
+              <Route path="billing" element={<AdminBilling />} />
+              <Route path="reports" element={<AdminReports />} />
+              <Route path="audit-logs" element={<AdminAuditLogs />} />
+              <Route path="settings" element={<AdminSettings />} />
+            </Route>
 
-      <main className="flex-1 max-w-[1280px] w-full mx-auto px-6 sm:px-8 py-6">
-        {/* Kaizen Card Context Bar for Active Dossier */}
-        {isDossierTab && activeShipment && (
-          <div className="mb-6 bg-kz-surface-primary border-2 border-kz-border-default rounded-md px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[14px] min-w-0">
-              <div className="shrink-0">
-                <span className="text-kz-text-secondary mr-2">Dossier</span>
-                <span className="font-mono font-semibold text-kz-text-primary">{activeShipment.shipment_id}</span>
-              </div>
-              <div className="hidden sm:block h-4 w-px bg-kz-border-default shrink-0" />
-              <div className="truncate max-w-md min-w-0" title={activeShipment.product_description || activeShipment.extracted_data?.commercial_invoice?.line_items?.[0]?.description || 'Electronic control unit'}>
-                <span className="text-kz-text-secondary mr-2">Goods</span>
-                <span className="font-semibold text-kz-text-primary">
-                  {activeShipment.product_description ||
-                    activeShipment.extracted_data?.commercial_invoice?.line_items?.[0]?.description ||
-                    'Electronic control unit'}
-                </span>
-              </div>
-              <div className="hidden sm:block h-4 w-px bg-kz-border-default" />
-              <div className="flex items-center gap-2">
-                <span className="text-kz-text-secondary">Sign-off</span>
-                <span
-                  className={`inline-block px-2.5 py-0.5 rounded-full text-[13px] font-semibold ${
-                    approvalStatus === 'APPROVED'
-                      ? 'bg-kz-green-500 text-white'
-                      : approvalStatus === 'REJECTED'
-                      ? 'bg-kz-red-500 text-white'
-                      : 'bg-kz-yellow-500 text-kz-gray-600'
-                  }`}
-                >
-                  {approvalStatus === 'APPROVED' ? 'Approved' : approvalStatus === 'REJECTED' ? 'Rejected' : 'Pending review'}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {DOCUMENT_TYPES.map((doc) => (
-                <button
-                  key={doc.id}
-                  type="button"
-                  onClick={() => handlePreviewDocument(doc.id, doc.title, activeShipment.shipment_id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium text-kz-text-primary bg-kz-surface-primary hover:border-kz-primary hover:text-kz-primary active:bg-kz-purple-100 border-2 border-kz-border-default rounded-md transition-colors"
-                >
-                  <Eye className="w-4 h-4" />
-                  <span>{doc.shortLabel} PDF</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {currentTab === 'dashboard' && (
-          <DashboardView
-            shipments={shipments}
-            onSelectShipment={(id) => setSelectedShipmentId(id)}
-            onNavigate={(tab) => setCurrentTab(tab)}
-            onLoadDemo={handleLoadDemo}
-            loadingDemo={loadingDemo}
-            activeShipment={activeShipment}
-            onPreviewDocument={handlePreviewDocument}
-            onRefreshShipments={fetchShipments}
-          />
-        )}
-
-        {currentTab === 'upload' && (
-          <UploadView
-            onShipmentCreated={handleShipmentCreated}
-            onLoadDemo={handleLoadDemo}
-            loadingDemo={loadingDemo}
-            onPreviewDocument={handlePreviewDocument}
-          />
-        )}
-
-        {currentTab === 'analysis' && (
-          <div className="space-y-6">
-            <DiscrepancyMatrix
-              shipment={activeShipment}
-              onNavigate={(tab) => setCurrentTab(tab)}
-              onPreviewDocument={handlePreviewDocument}
-            />
-
-            {activeShipment?.audit_report?.items && activeShipment.audit_report.items.length > 0 && (
-              <section className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-[22px] leading-[30px] font-semibold text-kz-text-primary">
-                    Flagged discrepancies ({activeShipment.audit_report.items.length})
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentTab('approval')}
-                    className="text-[14px] font-semibold text-kz-primary hover:text-kz-primary-hover underline"
+            {/* Staff Portal (Strict STAFF Role Guard + Dynamic Permission Guards) */}
+            <Route
+              path="/staff"
+              element={
+                <ProtectedRoute allowedRoles={[ROLES.STAFF]}>
+                  <StaffLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<Navigate to="/staff/dashboard" replace />} />
+              <Route path="dashboard" element={<StaffDashboard />} />
+              <Route
+                path="customs"
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[ROLES.STAFF]}
+                    requiredPermissions={[
+                      PERMISSIONS.VIEW_ASSIGNED_SHIPMENTS,
+                      PERMISSIONS.VIEW_DOCUMENTS,
+                      PERMISSIONS.REVIEW_DOCUMENTS,
+                      PERMISSIONS.VIEW_DISCREPANCY_REPORTS,
+                      PERMISSIONS.REVIEW_HS_SUGGESTIONS,
+                      PERMISSIONS.VIEW_SANCTIONS_RESULTS,
+                      PERMISSIONS.SUBMIT_COMPLIANCE_REVIEW,
+                    ]}
                   >
-                    Resolve in Broker Sign-Off
-                  </button>
-                </div>
-                <div className="space-y-4">
-                  {activeShipment.audit_report.items.map((disc) => (
-                    <DiscrepancyExplainCard
-                      key={disc.id}
-                      discrepancy={disc}
-                      onNavigate={(tab) => setCurrentTab(tab)}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
+                    <StaffCustoms />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="logistics"
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[ROLES.STAFF]}
+                    requiredPermissions={[
+                      PERMISSIONS.MANAGE_DELIVERIES,
+                      PERMISSIONS.UPDATE_DELIVERY_STATUS,
+                    ]}
+                  >
+                    <StaffLogistics />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="billing"
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[ROLES.STAFF]}
+                    requiredPermissions={[
+                      PERMISSIONS.VIEW_CUSTOMER_BILLING,
+                      PERMISSIONS.MANAGE_INVOICES,
+                    ]}
+                  >
+                    <StaffBilling />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="tasks" element={<StaffTasks />} />
+              <Route path="profile" element={<StaffProfile />} />
+            </Route>
 
-            <WorkflowVisualizer shipment={activeShipment} onTriggerAction={(tab) => setCurrentTab(tab)} />
-          </div>
-        )}
+            {/* Customer Portal (Strict CUSTOMER Role Guard + Customer Record Isolation) */}
+            <Route
+              path="/customer"
+              element={
+                <ProtectedRoute allowedRoles={[ROLES.CUSTOMER]}>
+                  <CustomerLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<Navigate to="/customer/dashboard" replace />} />
+              <Route path="dashboard" element={<CustomerDashboard />} />
+              <Route path="request-delivery" element={<RequestDeliveryPage />} />
+              <Route path="requests" element={<MyRequestsPage />} />
+              <Route path="track" element={<TrackShipmentPage />} />
+              <Route path="shipments" element={<MyShipmentsPage />} />
+              <Route path="invoices" element={<MyInvoicesPage />} />
+              <Route path="payments" element={<PaymentHistoryPage />} />
+              <Route path="documents" element={<MyDocumentsPage />} />
+              <Route path="profile" element={<CustomerProfilePage />} />
+              <Route path="support" element={<SupportPage />} />
+            </Route>
 
-        {currentTab === 'hs' && (
-          <HSClassificationCard
-            hsResult={activeShipment?.hs_result}
-            onNavigate={(tab) => setCurrentTab(tab)}
-          />
-        )}
-
-        {currentTab === 'sanctions' && (
-          <SanctionsCard
-            sanctionsResult={activeShipment?.sanctions_result}
-            onNavigate={(tab) => setCurrentTab(tab)}
-          />
-        )}
-
-        {currentTab === 'workflow' && (
-          <WorkflowVisualizer shipment={activeShipment} onTriggerAction={(tab) => setCurrentTab(tab)} />
-        )}
-
-        {currentTab === 'approval' && (
-          <ApprovalModal
-            shipment={activeShipment}
-            onSubmitDecision={handleSubmitDecision}
-            isSubmitting={isSubmittingApproval}
-            onNavigate={(tab) => setCurrentTab(tab)}
-          />
-        )}
-
-        {currentTab === 'declaration' && (
-          <XMLDeclarationModal
-            shipment={activeShipment}
-            onNavigate={(tab) => setCurrentTab(tab)}
-          />
-        )}
-
-        {currentTab === 'audit' && <AuditTimeline auditLogs={auditLogs} />}
-      </main>
-
-      <footer className="bg-kz-surface-primary border-t border-kz-border-default py-6 text-[12px] leading-[18px] text-kz-text-secondary">
-        <div className="max-w-[1280px] mx-auto px-6 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>Customs Compliance Workbench — Gemini document extraction and deterministic reconciliation</span>
-          <span className="font-mono">WCO Data Model v3.0</span>
-        </div>
-      </footer>
-    </div>
+            {/* Fallback */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </AppDataProvider>
   );
 }

@@ -3,34 +3,29 @@
 @tailwind utilities;
 
 :root {
-  /* Kaizen Color Tokens */
-  --kz-color-primary: #844587;
-  --kz-color-primary-hover: #5f3361;
-  --kz-color-primary-active: #4a234d;
+  /* TradeGuard Enterprise Tokens */
+  --tg-navy: #17365D;
+  --tg-navy-dark: #10243A;
+  --tg-teal: #168C83;
+  --tg-bg: #F6F8FA;
+  --tg-surface: #FFFFFF;
+  --tg-border: #E2E8F0;
+  --tg-slate: #64748B;
 
-  --kz-color-success: #3f9a86;
-  --kz-color-success-light: #e8f8f4;
-  --kz-color-warning: #ffb600;
-  --kz-color-warning-light: #fff9e4;
-  --kz-color-danger: #c93b55;
-  --kz-color-danger-light: #fdeaee;
-  --kz-color-info: #0168b3;
-  --kz-color-info-light: #e6f6ff;
+  /* Compatibility mappings */
+  --kz-color-primary: #17365D;
+  --kz-color-primary-hover: #10243A;
+  --kz-color-primary-active: #0B1A2B;
+  --kz-surface-primary: #FFFFFF;
+  --kz-surface-secondary: #F6F8FA;
+  --kz-surface-tertiary: #F1F5F9;
+  --kz-text-primary: #0F172A;
+  --kz-text-secondary: #64748B;
+  --kz-text-inverse: #FFFFFF;
+  --kz-border-default: #E2E8F0;
+  --kz-border-focus: #17365D;
 
-  --kz-surface-primary: #ffffff;
-  --kz-surface-secondary: #f9f9f9;
-  --kz-surface-tertiary: #f4f4f5;
-
-  --kz-text-primary: #524e56;
-  --kz-text-secondary: #878792;
-  --kz-text-inverse: #ffffff;
-
-  --kz-border-default: #e1e2ea;
-  --kz-border-focus: #0168b3;
-
-  /* Emil Kowalski Design Engineering Easing Tokens */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @layer base {
@@ -42,7 +37,7 @@
   }
 
   body {
-    @apply bg-kz-surface-secondary text-kz-text-primary font-sans antialiased;
+    @apply bg-tg-bg text-slate-900 font-sans antialiased;
   }
 
   button,
@@ -53,14 +48,7 @@
 
   button,
   [role="button"] {
-    user-select: none;
-    -webkit-user-select: none;
-    transition: transform 140ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
-  }
-
-  button:active:not(:disabled),
-  [role="button"]:active:not([aria-disabled="true"]) {
-    transform: scale(0.97);
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
   }
 
   button:focus-visible,
@@ -68,7 +56,7 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid var(--kz-border-focus);
+    outline: 2px solid var(--tg-navy);
     outline-offset: 2px;
   }
 }
@@ -89,22 +77,10 @@
   overscroll-behavior: contain;
 }
 
-/* Modal & Toast Entrances (GPU-only transform + opacity, never scale(0)) */
-@keyframes kzModalEnter {
+@keyframes tgModalEnter {
   from {
     opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes kzToastEnter {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.97);
+    transform: translateY(4px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -113,20 +89,11 @@
 }
 
 .kz-modal-enter {
-  animation: kzModalEnter 200ms var(--ease-out) both;
+  animation: tgModalEnter 180ms var(--ease-out) both;
 }
 
 .kz-toast-enter {
-  animation: kzToastEnter 220ms var(--ease-out) both;
-}
-
-@keyframes kzFadeOnly {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  animation: tgModalEnter 180ms var(--ease-out) both;
 }
 
 ::-webkit-scrollbar {
@@ -134,25 +101,20 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f4f4f5;
+  background: #F1F5F9;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cdcdd0;
+  background: #CBD5E1;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #878792;
+  background: #94A3B8;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .kz-modal-enter,
   .kz-toast-enter {
-    animation-name: kzFadeOnly;
-  }
-
-  button:active:not(:disabled),
-  [role="button"]:active:not([aria-disabled="true"]) {
-    transform: none;
+    animation: none;
   }
 
   *, *::before, *::after {
